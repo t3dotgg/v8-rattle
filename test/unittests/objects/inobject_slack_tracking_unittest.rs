@@ -5,54 +5,83 @@
 // From test/unittests/objects/inobject-slack-tracking-unittest.cc
 
 use crate::instance_types;
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_script::Script;
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1444_41444, __Cr_unique_ptr_6f3a_66f3a, __Cr_unique_ptr_85c9_885c9, __Cr_unique_ptr_9e9d_49e9d,
-    __Cr_unique_ptr_c0aa_2c0aa, __Cr_unique_ptr_cabf_ecabf, __Cr_unique_ptr_ec37_fec37, __Cr_unique_ptr_f278_7f278,
-    make_unique_T_712, unique_ptr_0449, unique_ptr_08bd, unique_ptr_0d92, unique_ptr_11a9, unique_ptr_12d7,
-    unique_ptr_190d, unique_ptr_1f51, unique_ptr_2bff, unique_ptr_33ee, unique_ptr_3c70, unique_ptr_4163,
-    unique_ptr_4475, unique_ptr_4aad, unique_ptr_4ac6, unique_ptr_4f37, unique_ptr_57e2, unique_ptr_5a4a,
-    unique_ptr_5b70, unique_ptr_6416, unique_ptr_674b, unique_ptr_6d39, unique_ptr_6f1c, unique_ptr_744a,
-    unique_ptr_818e, unique_ptr_8400, unique_ptr_99d7, unique_ptr_a027, unique_ptr_a9d9, unique_ptr_ab1c,
-    unique_ptr_ad2d, unique_ptr_ae31, unique_ptr_b1e7, unique_ptr_b39c, unique_ptr_b4fe, unique_ptr_bcd8,
-    unique_ptr_c1ae, unique_ptr_c1e9, unique_ptr_c6e4, unique_ptr_cb2e, unique_ptr_d531, unique_ptr_dc98,
-    unique_ptr_e507, unique_ptr_f358,
+use crate::lib::memory::{
+    UniquePtrInObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest,
+    UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest,
+    UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest,
+    UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest,
+    UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest,
+    UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicTest,
+    UniquePtrInObjectSlackTrackingTestJSObjectBasicNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestJSObjectBasicTest,
+    UniquePtrInObjectSlackTrackingTestJSObjectComplexNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestJSObjectComplexTest, UniquePtrInObjectSlackTrackingTestLongSubclassChain1Test,
+    UniquePtrInObjectSlackTrackingTestLongSubclassChain2Test, UniquePtrInObjectSlackTrackingTestLongSubclassChain3Test,
+    UniquePtrInObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest,
+    UniquePtrInObjectSlackTrackingTestRegress8853ClassConstructorTest,
+    UniquePtrInObjectSlackTrackingTestRegress8853ClassHierarchyTest,
+    UniquePtrInObjectSlackTrackingTestRegress8853FunctionConstructorTest,
+    UniquePtrInObjectSlackTrackingTestSlowModeSubclassTest,
+    UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBasicNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBasicTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinTest,
+    UniquePtrInObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest,
+    UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest,
+    UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinTest, UniquePtrInObjectSlackTrackingTestSubclassesTest,
+    allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i32;
-use crate::lib::sstream::ostringstream;
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::sstream::basic_ostringstream;
+use crate::lib::string::{CharTraitsI8, add_move_str, add_str, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI32Allocator;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_bool_bool, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_eb435,
-    base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97,
+    check, check_eq, check_eq_4, check_lt, cmp_eq_impl, cmp_eq_impl_i32, cmp_eq_impl_tagged_object_2, cmp_lt_impl,
+    v8_fatal,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, ScriptContextTable};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::{HeapObject, IsHeapNumber};
+use crate::src::objects::heap_object::{HeapObject, is_heap_number};
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
@@ -62,223 +91,171 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::Representation;
 use crate::src::objects::scope_info::VariableLookupResult;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_InObjectSlackTrackingTest;
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_smi_object;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_in_object_slack_tracking_test;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithContextMixinVtable, WithInternalIsolateMixinTestWithContext,
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub const kMaxInobjectProperties: i32 = JSObject::kMaxInObjectProperties;
+pub const MAX_INOBJECT_PROPERTIES: i32 = JSObject::MAX_IN_OBJECT_PROPERTIES;
 
-pub unsafe fn OpenHandle_JSObject(value: Local<Value>) -> Handle<JSObject> {
-    let obj = Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const value) as *const Data, false);
-    internal_Cast_T_SourceLocation_520_d4b93::<Object, JSObject>(obj, SourceLocation::CurrentIfDebug())
+pub unsafe fn open_handle(value: Local<Value>) -> Handle<JSObject> {
+    let obj = Utils::open_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
+    cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(obj)
 }
 
-pub unsafe fn GetFieldValue(obj: internal_Tagged_c3d49<JSObject>, property_index: i32) -> Tagged_Object {
-    let index = FieldIndex::ForPropertyIndex(
-        HeapObject::map(obj.op_arrow() as *const HeapObject),
+pub unsafe fn get_field_value(obj: Tagged<JSObject>, property_index: i32) -> TaggedObject {
+    let index = FieldIndex::for_property_index(
+        HeapObject::map(obj.arrow() as *const HeapObject),
         property_index,
-        Representation::Tagged(),
+        Representation::tagged(),
     );
-    JSObject::RawFastPropertyAt(obj.op_arrow(), index).base
+    JSObject::raw_fast_property_at(obj.arrow(), index).base
 }
 
-pub unsafe fn GetDoubleFieldValue_FieldIndex(obj: internal_Tagged_c3d49<JSObject>, field_index: FieldIndex) -> f64 {
-    let value = JSObject::RawFastPropertyAt(obj.op_arrow(), field_index).base;
-    if IsHeapNumber(value) {
-        HeapNumber::value(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(value, SourceLocation::CurrentIfDebug())
-                .op_arrow(),
-        )
+pub unsafe fn get_double_field_value(obj: Tagged<JSObject>, field_index: FieldIndex) -> f64 {
+    let value = JSObject::raw_fast_property_at(obj.arrow(), field_index).base;
+    if is_heap_number(value) {
+        HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(value).arrow())
     } else {
-        Object::NumberValue_Tagged_Object(value)
+        Object::number_value_object(value)
     }
 }
 
-pub unsafe fn GetDoubleFieldValue(obj: internal_Tagged_c3d49<JSObject>, property_index: i32) -> f64 {
-    let index = FieldIndex::ForPropertyIndex(
-        HeapObject::map(obj.op_arrow() as *const HeapObject),
+pub unsafe fn get_double_field_value_i32(obj: Tagged<JSObject>, property_index: i32) -> f64 {
+    let index = FieldIndex::for_property_index(
+        HeapObject::map(obj.arrow() as *const HeapObject),
         property_index,
-        Representation::Tagged(),
+        Representation::tagged(),
     );
-    GetDoubleFieldValue_FieldIndex(obj, index)
+    get_double_field_value(obj, index)
 }
 
-pub unsafe fn GetClassName(ret: *mut basic_string<i8>, class_index: i32) {
-    rt::local!(os, ostringstream);
-    ostringstream::ctor(os);
-    let _os = rt::guard(os);
-    ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"A".as_ptr()), class_index);
-    ostringstream::str__const(ret, os);
+pub unsafe fn get_class_name(ret: *mut basic_string<i8>, class_index: i32) {
+    rt::object!(os = basic_ostringstream::construct());
+    basic_ostream::shl_i32(print_str(os as *mut basic_ostream, c"A".as_ptr()), class_index);
+    basic_ostringstream::str(ret, os);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InObjectSlackTrackingTest {
-    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+    pub base: WithInternalIsolateMixinTestWithContext,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest),
-    pub Setup: unsafe fn(*mut InObjectSlackTrackingTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_VTABLE: rt::Const<(rt::VTable<InObjectSlackTrackingTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: InObjectSlackTrackingTest_vtable {
-            destroy: InObjectSlackTrackingTest::dtor,
-            delete: |p0| unsafe {
-                InObjectSlackTrackingTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl InObjectSlackTrackingTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const InObjectSlackTrackingTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
     }
 
     #[inline]
     pub unsafe fn v8_compile(this: *mut Self, source: *const i8) -> Local<Script> {
-        MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
-            ),
-            TestWithIsolate::NewString(this as *mut TestWithIsolate, source),
-            std::ptr::null_mut::<ScriptOrigin>(),
-        ))
+        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source), std::ptr::null_mut::<ScriptOrigin>()))
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, script: Local<Script>) -> Local<Value> {
+    pub unsafe fn run(this: *mut Self, script: Local<Script>) -> Local<Value> {
         let mut result = Local::<Value>::new();
-        if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
+        if MaybeLocal::<Value>::to_local(
+            &Script::run(
+                Local::<Script>::arrow(&raw const script),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             ),
             &raw mut result,
         ) {
             return result;
         }
-        Local::<Value>::new()
+        Local::new()
     }
 
     #[inline]
-    pub unsafe fn GetLexical_JSFunction(this: *mut Self, name: *const i8) -> DirectHandle<JSFunction> {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn get_lexical(this: *mut Self, name: *const i8) -> DirectHandle<JSFunction> {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
         let factory = Isolate::factory(isolate);
-        let str_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+        let str_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, CharTraitsI8>::from_s(name),
         ));
-        let script_contexts = DirectHandle::<ScriptContextTable>::internal_new_T_Isolate_ptr_439a9(
-            Context::script_context_table(
-                Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
-            ),
+        let script_contexts = DirectHandle::<ScriptContextTable>::with_object(
+            Context::script_context_table(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
         let mut lookup_result = rt::room!(VariableLookupResult);
-        if ScriptContextTable::Lookup(
-            script_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            str_name,
-            &raw mut lookup_result,
-        ) {
-            let script_context =
-                DirectHandle::<Context>::internal_new_T_674_f08ef(internal_handle_T_Isolate_ptr_72_3c72b::<Context>(
-                    ScriptContextTable::get(
-                        script_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        lookup_result.context_index,
-                    ),
-                    isolate,
-                ));
-            let result = Context::Get(script_context, lookup_result.slot_index, isolate);
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
-                result,
-                SourceLocation::CurrentIfDebug(),
-            );
+        if ScriptContextTable::lookup(script_contexts.arrow().arrow().arrow(), str_name, &raw mut lookup_result) {
+            let script_context = DirectHandle::<Context>::from_handle(handle::<Tagged<Context>, Context>(
+                ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index),
+                isolate,
+            ));
+            let result = Context::get_context(script_context, lookup_result.slot_index, isolate);
+            return cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(result);
         }
-        DirectHandle::<JSFunction>::new()
+        DirectHandle::new()
     }
 
     #[inline]
-    pub unsafe fn GetLexical_JSFunction_string_ref(
-        this: *mut Self,
-        name: *const basic_string<i8>,
-    ) -> DirectHandle<JSFunction> {
-        Self::GetLexical_JSFunction(this, <basic_string<i8>>::__Cr_c_str_const_e0295(name))
+    pub unsafe fn get_lexical_string(this: *mut Self, name: *const basic_string<i8>) -> DirectHandle<JSFunction> {
+        Self::get_lexical(this, <basic_string<i8>>::c_str(name))
     }
 
     #[inline]
-    pub unsafe fn RunI_JSObject(this: *mut Self, script: Local<Script>) -> Handle<JSObject> {
-        OpenHandle_JSObject(Self::Run(this, script))
+    pub unsafe fn run_i(this: *mut Self, script: Local<Script>) -> Handle<JSObject> {
+        open_handle(Self::run(this, script))
     }
 
     #[inline]
-    pub unsafe fn CompileRunI_JSObject(this: *mut Self, script: *const i8) -> DirectHandle<JSObject> {
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
-                JSObject,
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script),
-        )
+    pub unsafe fn compile_run_i(this: *mut Self, script: *const i8) -> DirectHandle<JSObject> {
+        DirectHandle::<JSObject>::from_handle(WithInternalIsolateMixinTestWithContext::run_js_js_object(
+            this as *mut WithInternalIsolateMixinTestWithContext,
+            script,
+        ))
     }
 
     #[inline]
-    pub unsafe fn IsObjectShrinkable(this: *mut Self, obj: internal_Tagged_c3d49<JSObject>) -> bool {
-        let filler_map = DirectHandle::<Map>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_one_pointer_filler_map_54636(Isolate::factory(TestWithIsolate::i_isolate(
-                this as *const TestWithIsolate,
-            )) as *mut FactoryBase<Factory>),
-        );
+    pub unsafe fn is_object_shrinkable(this: *mut Self, obj: Tagged<JSObject>) -> bool {
+        let filler_map = DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::one_pointer_filler_map::<Isolate>(
+            Isolate::factory(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )) as *mut FactoryBase<Factory>,
+        ));
         let inobject_properties =
-            Map::GetInObjectProperties(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow());
-        let unused = Map::UnusedPropertyFields(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow());
+            Map::get_in_object_properties(HeapObject::map(obj.arrow() as *const HeapObject).arrow());
+        let unused = Map::unused_property_fields(HeapObject::map(obj.arrow() as *const HeapObject).arrow());
         if unused == 0 {
             return false;
         }
-        let packed_filler = MapWord::FromMap(filler_map.internal_op_deref_const_6bcd5()).ptr();
+        let packed_filler = MapWord::from_map(filler_map.deref()).ptr();
         for i in inobject_properties.wrapping_sub(unused)..inobject_properties {
-            if packed_filler != GetFieldValue(obj, i).base.ptr() {
+            if packed_filler != get_field_value(obj, i).base.ptr() {
                 return false;
             }
         }
@@ -288,33 +265,28 @@ impl InObjectSlackTrackingTest {
     /// Creates class hierarchy of length matching the |hierarchy_desc| length and
     /// with the number of fields at i'th level equal to |hierarchy_desc[i]|.
     #[inline]
-    pub unsafe fn CreateClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32) {
-        rt::local!(os, ostringstream);
-        ostringstream::ctor(os);
-        let _os = rt::guard(os);
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"'use strict';\n\n".as_ptr());
-        let n = vector_i32::size(hierarchy_desc) as i32;
+    pub unsafe fn create_class_hierarchy(this: *mut Self, hierarchy_desc: *const VectorI32Allocator) {
+        rt::object!(os = basic_ostringstream::construct());
+        print_str(os as *mut basic_ostream, c"'use strict';\n\n".as_ptr());
+        let n = VectorI32Allocator::size(hierarchy_desc) as i32;
         for cur_class in 0..n {
-            ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"class A".as_ptr()), cur_class);
+            basic_ostream::shl_i32(print_str(os as *mut basic_ostream, c"class A".as_ptr()), cur_class);
             if cur_class > 0 {
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c" extends A".as_ptr()),
-                    cur_class - 1,
-                );
+                basic_ostream::shl_i32(print_str(os as *mut basic_ostream, c" extends A".as_ptr()), cur_class - 1);
             }
-            op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c" {\n  constructor(...args) {\n".as_ptr());
+            print_str(os as *mut basic_ostream, c" {\n  constructor(...args) {\n".as_ptr());
             if cur_class > 0 {
-                op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"    super(...args);\n".as_ptr());
+                print_str(os as *mut basic_ostream, c"    super(...args);\n".as_ptr());
             }
-            let fields_count = *vector_i32::op_index_const(hierarchy_desc, cur_class as usize);
+            let fields_count = *VectorI32Allocator::index_const(hierarchy_desc, cur_class as usize);
             for k in 0..fields_count {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_i32(
-                                        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"    this.f".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(
+                                    basic_ostream::shl_i32(
+                                        print_str(os as *mut basic_ostream, c"    this.f".as_ptr()),
                                         cur_class,
                                     ),
                                     c"_".as_ptr(),
@@ -328,38 +300,26 @@ impl InObjectSlackTrackingTest {
                     c";\n".as_ptr(),
                 );
             }
-            op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  }\n};\n\n".as_ptr());
+            print_str(os as *mut basic_ostream, c"  }\n};\n\n".as_ptr());
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            ostringstream::str__const(t_1.p(), os);
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
-                Object,
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+            rt::temp!(t, basic_string<i8>);
+            basic_ostringstream::str(t.p(), os);
+            WithInternalIsolateMixinTestWithContext::run_js(
+                this as *mut WithInternalIsolateMixinTestWithContext,
+                <basic_string<i8>>::c_str(t.live()),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn GetNewObjectScript(this: *mut Self, class_name: *const basic_string<i8>) -> Local<Script> {
-        rt::local!(os, ostringstream);
-        ostringstream::ctor(os);
-        let _os = rt::guard(os);
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"new ".as_ptr()),
-                class_name,
-            ),
-            c"();".as_ptr(),
-        );
+    pub unsafe fn get_new_object_script(this: *mut Self, class_name: *const basic_string<i8>) -> Local<Script> {
+        rt::object!(os = basic_ostringstream::construct());
+        print_str(print_string(print_str(os as *mut basic_ostream, c"new ".as_ptr()), class_name), c"();".as_ptr());
         {
-            rt::temp!(t_1, basic_string<i8>);
-            ostringstream::str__const(t_1.p(), os);
-            Self::v8_compile(this, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()))
+            rt::temp!(t, basic_string<i8>);
+            basic_ostringstream::str(t.p(), os);
+            Self::v8_compile(this, <basic_string<i8>>::c_str(t.live()))
         }
     }
 
@@ -368,142 +328,102 @@ impl InObjectSlackTrackingTest {
     /// This test works only for if the total property count is less than maximum
     /// in-object properties count.
     #[inline]
-    pub unsafe fn TestClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32, n: i32) {
+    pub unsafe fn test_class_hierarchy(this: *mut Self, hierarchy_desc: *const VectorI32Allocator, n: i32) {
         let mut fields_count: i32 = 0;
         for cur_class in 0..n {
-            rt::local!(class_name, basic_string<i8>);
-            GetClassName(class_name, cur_class);
-            let _class_name = rt::guard(class_name);
-            let fields_count_at_current_level = *vector_i32::op_index_const(hierarchy_desc, cur_class as usize);
+            rt::object!(basic_string<i8>, class_name = get_class_name(cur_class));
+            let fields_count_at_current_level = *VectorI32Allocator::index_const(hierarchy_desc, cur_class as usize);
             fields_count = fields_count.wrapping_add(fields_count_at_current_level);
             // This test is not suitable for in-object properties count overflow case.
-            let _cmp = CmpLTImpl_i32_i32(fields_count, kMaxInobjectProperties);
-            rt::check!(_cmp, V8_Fatal, c"fields_count < kMaxInobjectProperties");
+            let _cmp = cmp_lt_impl(fields_count, MAX_INOBJECT_PROPERTIES);
+            rt::check!(_cmp, v8_fatal, c"fields_count < kMaxInobjectProperties");
             // Create |class_name| objects and check slack tracking.
-            let new_script = Self::GetNewObjectScript(this, class_name);
-            let func = Self::GetLexical_JSFunction_string_ref(this, class_name);
-            let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_script));
-            rt::check!(
-                JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"func->has_initial_map()"
-            );
-            let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-                JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
+            let new_script = Self::get_new_object_script(this, class_name);
+            let func = Self::get_lexical_string(this, class_name);
+            let obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_script));
+            check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+            let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
             // There must be at least some slack.
-            let _cmp = CmpLTImpl_i32_i32(
+            check_lt!(
                 fields_count,
-                Map::GetInObjectProperties(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
+                Map::get_in_object_properties(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
                 ),
+                c"fields_count < obj->map()->GetInObjectProperties()"
             );
-            rt::check!(_cmp, V8_Fatal, c"fields_count < obj->map()->GetInObjectProperties()");
             // One instance was created.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                Map::kSlackTrackingCounterStart - 1,
-                Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            check_eq!(
+                Map::SLACK_TRACKING_COUNTER_START - 1,
+                Map::construction_counter(initial_map.arrow().arrow().arrow()),
+                c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
             );
-            rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
             // Create several instances to complete the tracking.
-            for i in 1..Map::kGenerousAllocationCount {
-                rt::check!(
-                    Map::IsInobjectSlackTrackingInProgress(
-                        initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    ),
-                    V8_Fatal,
+            for i in 1..Map::GENEROUS_ALLOCATION_COUNT {
+                check!(
+                    Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                     c"initial_map->IsInobjectSlackTrackingInProgress()"
                 );
-                let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_script));
-                let _cmp = CmpEQImpl_bool_bool(
-                    Map::IsInobjectSlackTrackingInProgress(
-                        initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ),
-                    Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
-                );
-                rt::check!(
-                    _cmp,
-                    V8_Fatal,
+                let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_script));
+                check_eq_4!(
+                    Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
+                    Self::is_object_shrinkable(this, tmp.deref()),
                     c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
                 );
-                if !Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ) {
+                if !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()) {
                     // Turbofan can force completion of in-object slack tracking.
                     break;
                 }
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    Map::kSlackTrackingCounterStart - i - 1,
-                    Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                );
-                rt::check!(
-                    _cmp,
-                    V8_Fatal,
+                check_eq!(
+                    Map::SLACK_TRACKING_COUNTER_START - i - 1,
+                    Map::construction_counter(initial_map.arrow().arrow().arrow()),
                     c"Map::kSlackTrackingCounterStart - i - 1 == initial_map->construction_counter()"
                 );
             }
-            rt::check!(
-                !Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"!initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            rt::check!(
-                !Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-                V8_Fatal,
-                c"!IsObjectShrinkable(*obj)"
-            );
+            check!(!Self::is_object_shrinkable(this, obj.deref()), c"!IsObjectShrinkable(*obj)");
             // No slack left.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(
                 fields_count,
-                Map::GetInObjectProperties(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
+                Map::get_in_object_properties(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
                 ),
+                c"fields_count == obj->map()->GetInObjectProperties()"
             );
-            rt::check!(_cmp, V8_Fatal, c"fields_count == obj->map()->GetInObjectProperties()");
         }
     }
 
     #[inline]
-    pub unsafe fn TestSubclassChain(this: *mut Self, hierarchy_desc: *const vector_i32) {
-        Self::CreateClassHierarchy(this, hierarchy_desc);
-        Self::TestClassHierarchy(this, hierarchy_desc, vector_i32::size(hierarchy_desc) as i32);
+    pub unsafe fn test_subclass_chain(this: *mut Self, hierarchy_desc: *const VectorI32Allocator) {
+        Self::create_class_hierarchy(this, hierarchy_desc);
+        Self::test_class_hierarchy(this, hierarchy_desc, VectorI32Allocator::size(hierarchy_desc) as i32);
     }
 
     #[inline]
-    pub unsafe fn CheckExpectedProperties(this: *mut Self, expected: i32, os: *mut ostringstream) {
+    pub unsafe fn check_expected_properties(this: *mut Self, expected: i32, os: *mut basic_ostringstream) {
         let obj: DirectHandle<HeapObject> = {
-            rt::temp!(t_1, basic_string<i8>);
-            ostringstream::str__const(t_1.p(), os);
-            DirectHandle::<HeapObject>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
-                WithContextMixin<TestWithIsolate>,
-            >::RunJS::<HeapObject, WithDefaultPlatformMixin<Test>, 0>(
-                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+            rt::temp!(t, basic_string<i8>);
+            basic_ostringstream::str(t.p(), os);
+            DirectHandle::<HeapObject>::from_handle(WithInternalIsolateMixinTestWithContext::run_js_heap_object(
+                this as *mut WithInternalIsolateMixinTestWithContext,
+                <basic_string<i8>>::c_str(t.live()),
             ))
         };
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             expected,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_3ce6b().op_arrow()).op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow_heap_object().arrow()).arrow()),
+            c"expected == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"expected == obj->map()->GetInObjectProperties()");
     }
 
     #[inline]
-    pub unsafe fn TestSubclassBuiltin(
+    pub unsafe fn test_subclass_builtin(
         this: *mut Self,
         subclass_name: *const i8,
         instance_type: InstanceType,
@@ -512,41 +432,26 @@ impl InObjectSlackTrackingTest {
         builtin_properties_count: i32,
     ) {
         {
-            rt::local!(os, ostringstream);
-            ostringstream::ctor(os);
-            let _os = rt::guard(os);
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"'use strict';\nclass ".as_ptr()), subclass_name), c" extends ".as_ptr()), builtin_name), c" {\n  constructor(...args) {\n    super(...args);\n    this.a = 42;\n    this.d = 4.2;\n    this.o = this;\n  }\n};\n".as_ptr());
+            rt::object!(os = basic_ostringstream::construct());
+            print_str(print_str(print_str(print_str(print_str(os as *mut basic_ostream, c"'use strict';\nclass ".as_ptr()), subclass_name), c" extends ".as_ptr()), builtin_name), c" {\n  constructor(...args) {\n    super(...args);\n    this.a = 42;\n    this.d = 4.2;\n    this.o = this;\n  }\n};\n".as_ptr());
             {
-                rt::temp!(t_1, basic_string<i8>);
-                ostringstream::str__const(t_1.p(), os);
-                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
-                    Object,
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+                rt::temp!(t, basic_string<i8>);
+                basic_ostringstream::str(t.p(), os);
+                WithInternalIsolateMixinTestWithContext::run_js(
+                    this as *mut WithInternalIsolateMixinTestWithContext,
+                    <basic_string<i8>>::c_str(t.live()),
                 );
             }
         }
-        let func = Self::GetLexical_JSFunction(this, subclass_name);
+        let func = Self::get_lexical(this, subclass_name);
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!func->has_initial_map()"
-        );
+        check!(!JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"!func->has_initial_map()");
         let new_script: Local<Script> = {
-            rt::local!(os, ostringstream);
-            ostringstream::ctor(os);
-            let _os_2 = rt::guard(os);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"new ".as_ptr()),
-                            subclass_name,
-                        ),
+            rt::object!(os = basic_ostringstream::construct());
+            print_str(
+                print_str(
+                    print_str(
+                        print_str(print_str(os as *mut basic_ostream, c"new ".as_ptr()), subclass_name),
                         c"(".as_ptr(),
                     ),
                     ctor_arguments,
@@ -554,868 +459,511 @@ impl InObjectSlackTrackingTest {
                 c");".as_ptr(),
             );
             {
-                rt::temp!(t_2, basic_string<i8>);
-                ostringstream::str__const(t_2.p(), os);
-                Self::v8_compile(this, <basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()))
+                rt::temp!(t, basic_string<i8>);
+                basic_ostringstream::str(t.p(), os);
+                Self::v8_compile(this, <basic_string<i8>>::c_str(t.live()))
             }
         };
-        Self::RunI_JSObject(this, new_script);
-        rt::check!(
-            JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"func->has_initial_map()"
-        );
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
-            instance_type,
-            Map::instance_type(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
-        rt::check!(_cmp, V8_Fatal, c"instance_type == initial_map->instance_type()");
+        Self::run_i(this, new_script);
+        check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+        let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let _cmp = cmp_eq_impl(instance_type, Map::instance_type(initial_map.arrow().arrow().arrow()));
+        rt::check!(_cmp, v8_fatal, c"instance_type == initial_map->instance_type()");
         // One instance of a subclass created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // Create two instances in order to ensure that |obj|.o is a data field
         // in case of Function subclassing.
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_script));
+        let obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_script));
         // Two instances of a subclass created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 2,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 2,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 2 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 2 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             builtin_properties_count.wrapping_add(5),
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"builtin_properties_count + 5 < obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"builtin_properties_count + 5 < obj->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), builtin_properties_count),
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(obj.deref(), builtin_properties_count));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, builtin_properties_count + 0)");
+        let _cmp =
+            cmp_eq_impl_f64(4.2, get_double_field_value_i32(obj.deref(), builtin_properties_count.wrapping_add(1)));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*obj, builtin_properties_count + 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(
+            obj.deref(),
+            get_field_value(obj.deref(), builtin_properties_count.wrapping_add(2)),
         );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, builtin_properties_count + 0)");
-        let _cmp = CmpEQImpl_f64_f64(
-            4.2,
-            GetDoubleFieldValue(obj.internal_op_deref_const_6bcd5(), builtin_properties_count.wrapping_add(1)),
-        );
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*obj, builtin_properties_count + 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), builtin_properties_count.wrapping_add(2)),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj == GetFieldValue(*obj, builtin_properties_count + 2)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
+        rt::check!(_cmp, v8_fatal, c"*obj == GetFieldValue(*obj, builtin_properties_count + 2)");
+        check!(Self::is_object_shrinkable(this, obj.deref()), c"IsObjectShrinkable(*obj)");
         // Create several subclass instances to complete the tracking.
-        for _ in 2..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 2..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
+                c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
-            rt::check!(_cmp, V8_Fatal, c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)");
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, obj.deref()), c"!IsObjectShrinkable(*obj)");
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             builtin_properties_count.wrapping_add(3),
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"builtin_properties_count + 3 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"builtin_properties_count + 3 == obj->map()->GetInObjectProperties()");
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
+        let _cmp = cmp_eq_impl(
             instance_type,
-            Map::instance_type(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::instance_type(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
-        rt::check!(_cmp, V8_Fatal, c"instance_type == obj->map()->instance_type()");
+        rt::check!(_cmp, v8_fatal, c"instance_type == obj->map()->instance_type()");
     }
 
     #[inline]
-    pub unsafe fn TestJSObjectBasic(this: *mut Self) {
+    pub unsafe fn test_js_object_basic(this: *mut Self) {
         let source: *const i8 = c"function A() {  this.a = 42;  this.d = 4.2;  this.o = this;}".as_ptr();
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            source,
-        );
-        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let func = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::get_global(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"A".as_ptr());
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!func->has_initial_map()"
-        );
-        let new_A_script = Self::v8_compile(this, c"new A();".as_ptr());
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-        rt::check!(
-            JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"func->has_initial_map()"
-        );
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check!(!JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"!func->has_initial_map()");
+        let new_a_script = Self::v8_compile(this, c"new A();".as_ptr());
+        let obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+        check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+        let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // One instance created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 < obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 < obj->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 0),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
-        let _cmp = CmpEQImpl_f64_f64(4.2, GetDoubleFieldValue(obj.internal_op_deref_const_6bcd5(), 1));
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 2),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj == GetFieldValue(*obj, 2)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(obj.deref(), 0));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
+        let _cmp = cmp_eq_impl_f64(4.2, get_double_field_value_i32(obj.deref(), 1));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(obj.deref(), get_field_value(obj.deref(), 2));
+        rt::check!(_cmp, v8_fatal, c"*obj == GetFieldValue(*obj, 2)");
+        check!(Self::is_object_shrinkable(this, obj.deref()), c"IsObjectShrinkable(*obj)");
         // Create several objects to complete the tracking.
-        for _ in 1..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
+                c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
-            rt::check!(_cmp, V8_Fatal, c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)");
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, obj.deref()), c"!IsObjectShrinkable(*obj)");
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             3,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"3 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"3 == obj->map()->GetInObjectProperties()");
     }
 
     #[inline]
-    pub unsafe fn TestJSObjectComplex(this: *mut Self) {
+    pub unsafe fn test_js_object_complex(this: *mut Self) {
         let source: *const i8 = c"function A(n) {  if (n > 0) this.a = 42;  if (n > 1) this.d = 4.2;  if (n > 2) this.o1 = this;  if (n > 3) this.o2 = this;  if (n > 4) this.o3 = this;  if (n > 5) this.o4 = this;}".as_ptr();
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            source,
-        );
-        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let func = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::get_global(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"A".as_ptr());
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!func->has_initial_map()"
-        );
-        let mut obj1 = Self::CompileRunI_JSObject(this, c"new A(1);".as_ptr());
-        let mut obj3 = Self::CompileRunI_JSObject(this, c"new A(3);".as_ptr());
-        let mut obj5 = Self::CompileRunI_JSObject(this, c"new A(5);".as_ptr());
-        rt::check!(
-            JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"func->has_initial_map()"
-        );
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check!(!JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"!func->has_initial_map()");
+        let mut obj1 = Self::compile_run_i(this, c"new A(1);".as_ptr());
+        let mut obj3 = Self::compile_run_i(this, c"new A(3);".as_ptr());
+        let mut obj5 = Self::compile_run_i(this, c"new A(5);".as_ptr());
+        check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+        let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // Three instances created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 3,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 3,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 3 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 3 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj3.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj3.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 < obj3->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 < obj3->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(obj3.internal_op_deref_const_6bcd5(), 0),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*obj3, 0)");
-        let _cmp = CmpEQImpl_f64_f64(4.2, GetDoubleFieldValue(obj3.internal_op_deref_const_6bcd5(), 1));
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*obj3, 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj3.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj3.internal_op_deref_const_6bcd5(), 2),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj3 == GetFieldValue(*obj3, 2)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj1.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj1)"
-        );
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj3.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj3)"
-        );
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj5.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj5)"
-        );
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(obj3.deref(), 0));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*obj3, 0)");
+        let _cmp = cmp_eq_impl_f64(4.2, get_double_field_value_i32(obj3.deref(), 1));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*obj3, 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(obj3.deref(), get_field_value(obj3.deref(), 2));
+        rt::check!(_cmp, v8_fatal, c"*obj3 == GetFieldValue(*obj3, 2)");
+        check!(Self::is_object_shrinkable(this, obj1.deref()), c"IsObjectShrinkable(*obj1)");
+        check!(Self::is_object_shrinkable(this, obj3.deref()), c"IsObjectShrinkable(*obj3)");
+        check!(Self::is_object_shrinkable(this, obj5.deref()), c"IsObjectShrinkable(*obj5)");
         // Create several objects to complete the tracking.
-        for _ in 3..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 3..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
-                Object,
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"new A(3);".as_ptr()
+            WithInternalIsolateMixinTestWithContext::run_js(
+                this as *mut WithInternalIsolateMixinTestWithContext,
+                c"new A(3);".as_ptr(),
             );
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // obj1 and obj2 stays shrinkable because we don't clear unused fields.
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj1.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj1)"
-        );
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj3.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj3)"
-        );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj5.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj5)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check!(Self::is_object_shrinkable(this, obj1.deref()), c"IsObjectShrinkable(*obj1)");
+        check!(Self::is_object_shrinkable(this, obj3.deref()), c"IsObjectShrinkable(*obj3)");
+        check!(!Self::is_object_shrinkable(this, obj5.deref()), c"!IsObjectShrinkable(*obj5)");
+        check_eq!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj1.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj1.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 == obj1->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 == obj1->map()->GetInObjectProperties()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             4,
-            Map::UnusedPropertyFields(
-                HeapObject::map(obj1.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::unused_property_fields(HeapObject::map(obj1.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"4 == obj1->map()->UnusedPropertyFields()"
         );
-        rt::check!(_cmp, V8_Fatal, c"4 == obj1->map()->UnusedPropertyFields()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj3.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj3.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 == obj3->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 == obj3->map()->GetInObjectProperties()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             2,
-            Map::UnusedPropertyFields(
-                HeapObject::map(obj3.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::unused_property_fields(HeapObject::map(obj3.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"2 == obj3->map()->UnusedPropertyFields()"
         );
-        rt::check!(_cmp, V8_Fatal, c"2 == obj3->map()->UnusedPropertyFields()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj5.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj5.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 == obj5->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 == obj5->map()->GetInObjectProperties()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
-            Map::UnusedPropertyFields(
-                HeapObject::map(obj5.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::unused_property_fields(HeapObject::map(obj5.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"0 == obj5->map()->UnusedPropertyFields()"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == obj5->map()->UnusedPropertyFields()");
         // Since slack tracking is complete, the new objects should not be
         // shrinkable.
-        obj1 = Self::CompileRunI_JSObject(this, c"new A(1);".as_ptr());
-        obj3 = Self::CompileRunI_JSObject(this, c"new A(3);".as_ptr());
-        obj5 = Self::CompileRunI_JSObject(this, c"new A(5);".as_ptr());
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj1.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj1)"
-        );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj3.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj3)"
-        );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj5.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj5)"
-        );
+        obj1 = Self::compile_run_i(this, c"new A(1);".as_ptr());
+        obj3 = Self::compile_run_i(this, c"new A(3);".as_ptr());
+        obj5 = Self::compile_run_i(this, c"new A(5);".as_ptr());
+        check!(!Self::is_object_shrinkable(this, obj1.deref()), c"!IsObjectShrinkable(*obj1)");
+        check!(!Self::is_object_shrinkable(this, obj3.deref()), c"!IsObjectShrinkable(*obj3)");
+        check!(!Self::is_object_shrinkable(this, obj5.deref()), c"!IsObjectShrinkable(*obj5)");
     }
 
     #[inline]
-    pub unsafe fn TestJSGeneratorObjectBasic(this: *mut Self) {
+    pub unsafe fn test_js_generator_object_basic(this: *mut Self) {
         let source: *const i8 = c"function* A() {  var i = 0;  while(true) {    yield i++;  }};function CreateGenerator() {  var o = A();  o.a = 42;  o.d = 4.2;  o.o = o;  return o;}".as_ptr();
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            source,
-        );
-        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let func = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::get_global(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"A".as_ptr());
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!func->has_initial_map()"
-        );
-        let new_A_script = Self::v8_compile(this, c"CreateGenerator();".as_ptr());
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-        rt::check!(
-            JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"func->has_initial_map()"
-        );
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check!(!JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"!func->has_initial_map()");
+        let new_a_script = Self::v8_compile(this, c"CreateGenerator();".as_ptr());
+        let obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+        check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+        let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // One instance created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             5,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"5 < obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"5 < obj->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 0),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
-        let _cmp = CmpEQImpl_f64_f64(4.2, GetDoubleFieldValue(obj.internal_op_deref_const_6bcd5(), 1));
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 2),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj == GetFieldValue(*obj, 2)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(obj.deref(), 0));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
+        let _cmp = cmp_eq_impl_f64(4.2, get_double_field_value_i32(obj.deref(), 1));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(obj.deref(), get_field_value(obj.deref(), 2));
+        rt::check!(_cmp, v8_fatal, c"*obj == GetFieldValue(*obj, 2)");
+        check!(Self::is_object_shrinkable(this, obj.deref()), c"IsObjectShrinkable(*obj)");
         // Create several objects to complete the tracking.
-        for _ in 1..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
+                c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
-            rt::check!(_cmp, V8_Fatal, c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)");
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, obj.deref()), c"!IsObjectShrinkable(*obj)");
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             3,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"3 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"3 == obj->map()->GetInObjectProperties()");
     }
 
     #[inline]
-    pub unsafe fn TestSubclassBasicNoBaseClassInstances(this: *mut Self) {
+    pub unsafe fn test_subclass_basic_no_base_class_instances(this: *mut Self) {
         // Check that base class' and subclass' slack tracking do not interfere with
         // each other.
         // In this test we never create base class instances.
 
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            source,
-        );
-        let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
-        let b_func = Self::GetLexical_JSFunction(this, c"B".as_ptr());
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let a_func = Self::get_lexical(this, c"A".as_ptr());
+        let b_func = Self::get_lexical(this, c"B".as_ptr());
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!a_func->has_initial_map()"
-        );
-        rt::check!(
-            !JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!b_func->has_initial_map()"
-        );
-        let new_B_script = Self::v8_compile(this, c"new B();".as_ptr());
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_B_script));
-        rt::check!(
-            JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"a_func->has_initial_map()"
-        );
-        let a_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        rt::check!(
-            JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"b_func->has_initial_map()"
-        );
-        let b_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check!(!JSFunction::has_initial_map(a_func.arrow().arrow().arrow()), c"!a_func->has_initial_map()");
+        check!(!JSFunction::has_initial_map(b_func.arrow().arrow().arrow()), c"!b_func->has_initial_map()");
+        let new_b_script = Self::v8_compile(this, c"new B();".as_ptr());
+        let obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_b_script));
+        check!(JSFunction::has_initial_map(a_func.arrow().arrow().arrow()), c"a_func->has_initial_map()");
+        let a_initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(a_func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        check!(JSFunction::has_initial_map(b_func.arrow().arrow().arrow()), c"b_func->has_initial_map()");
+        let b_initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(b_func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // Zero instances of A created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart,
-            Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let _cmp = cmp_eq_impl_i32(
+            Map::SLACK_TRACKING_COUNTER_START,
+            Map::construction_counter(a_initial_map.arrow().arrow().arrow()),
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart == a_initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        rt::check!(_cmp, v8_fatal, c"Map::kSlackTrackingCounterStart == a_initial_map->construction_counter()");
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // One instance of B created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(b_initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == b_initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == b_initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
             c"b_initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             10,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"10 < obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"10 < obj->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 0),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
-        let _cmp = CmpEQImpl_f64_f64(4.2, GetDoubleFieldValue(obj.internal_op_deref_const_6bcd5(), 1));
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 2),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj == GetFieldValue(*obj, 2)");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(142),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 3),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(142) == GetFieldValue(*obj, 3)");
-        let _cmp = CmpEQImpl_f64_f64(14.2, GetDoubleFieldValue(obj.internal_op_deref_const_6bcd5(), 4));
-        rt::check!(_cmp, V8_Fatal, c"14.2 == GetDoubleFieldValue(*obj, 4)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(obj.internal_op_deref_const_6bcd5(), 5),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*obj == GetFieldValue(*obj, 5)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(obj.deref(), 0));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*obj, 0)");
+        let _cmp = cmp_eq_impl_f64(4.2, get_double_field_value_i32(obj.deref(), 1));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*obj, 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(obj.deref(), get_field_value(obj.deref(), 2));
+        rt::check!(_cmp, v8_fatal, c"*obj == GetFieldValue(*obj, 2)");
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(142), get_field_value(obj.deref(), 3));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(142) == GetFieldValue(*obj, 3)");
+        let _cmp = cmp_eq_impl_f64(14.2, get_double_field_value_i32(obj.deref(), 4));
+        rt::check!(_cmp, v8_fatal, c"14.2 == GetDoubleFieldValue(*obj, 4)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(obj.deref(), get_field_value(obj.deref(), 5));
+        rt::check!(_cmp, v8_fatal, c"*obj == GetFieldValue(*obj, 5)");
+        check!(Self::is_object_shrinkable(this, obj.deref()), c"IsObjectShrinkable(*obj)");
         // Create several subclass instances to complete the tracking.
-        for _ in 1..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
                 c"b_initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_B_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
-            );
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_b_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
                 c"b_initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(
-                b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            ),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
             c"!b_initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, obj.deref()), c"!IsObjectShrinkable(*obj)");
         // Zero instances of A created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart,
-            Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let _cmp = cmp_eq_impl_i32(
+            Map::SLACK_TRACKING_COUNTER_START,
+            Map::construction_counter(a_initial_map.arrow().arrow().arrow()),
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart == a_initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        rt::check!(_cmp, v8_fatal, c"Map::kSlackTrackingCounterStart == a_initial_map->construction_counter()");
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             6,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"6 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"6 == obj->map()->GetInObjectProperties()");
     }
 
     #[inline]
-    pub unsafe fn TestSubclassBasic(this: *mut Self) {
+    pub unsafe fn test_subclass_basic(this: *mut Self) {
         // Check that base class' and subclass' slack tracking do not interfere with
         // each other.
         // In this test we first create enough base class instances to complete
         // the slack tracking and then proceed creating subclass instances.
 
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            source,
-        );
-        let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
-        let b_func = Self::GetLexical_JSFunction(this, c"B".as_ptr());
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let a_func = Self::get_lexical(this, c"A".as_ptr());
+        let b_func = Self::get_lexical(this, c"B".as_ptr());
         // Zero instances were created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!a_func->has_initial_map()"
-        );
-        rt::check!(
-            !JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!b_func->has_initial_map()"
-        );
-        let new_A_script = Self::v8_compile(this, c"new A();".as_ptr());
-        let new_B_script = Self::v8_compile(this, c"new B();".as_ptr());
-        let a_obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-        let b_obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_B_script));
-        rt::check!(
-            JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"a_func->has_initial_map()"
-        );
-        let a_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        rt::check!(
-            JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"b_func->has_initial_map()"
-        );
-        let b_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check!(!JSFunction::has_initial_map(a_func.arrow().arrow().arrow()), c"!a_func->has_initial_map()");
+        check!(!JSFunction::has_initial_map(b_func.arrow().arrow().arrow()), c"!b_func->has_initial_map()");
+        let new_a_script = Self::v8_compile(this, c"new A();".as_ptr());
+        let new_b_script = Self::v8_compile(this, c"new B();".as_ptr());
+        let a_obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+        let b_obj = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_b_script));
+        check!(JSFunction::has_initial_map(a_func.arrow().arrow().arrow()), c"a_func->has_initial_map()");
+        let a_initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(a_func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        check!(JSFunction::has_initial_map(b_func.arrow().arrow().arrow()), c"b_func->has_initial_map()");
+        let b_initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(b_func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // One instance of a base class created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(a_initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == a_initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == a_initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // One instance of a subclass created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(b_initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == b_initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == b_initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
             c"b_initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // Create several base class instances to complete the tracking.
-        for _ in 1..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
                 c"a_initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_A_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
-            );
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_a_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
                 c"a_initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(
-                a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            ),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(a_initial_map.arrow().arrow().arrow()),
             c"!a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, a_obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*a_obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, a_obj.deref()), c"!IsObjectShrinkable(*a_obj)");
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             3,
-            Map::GetInObjectProperties(
-                HeapObject::map(a_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(a_obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"3 == a_obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"3 == a_obj->map()->GetInObjectProperties()");
         // There must be at least some slack.
-        let _cmp = CmpLTImpl_i32_i32(
+        check_lt!(
             10,
-            Map::GetInObjectProperties(
-                HeapObject::map(b_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(b_obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"10 < b_obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"10 < b_obj->map()->GetInObjectProperties()");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(42),
-            GetFieldValue(b_obj.internal_op_deref_const_6bcd5(), 0),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == GetFieldValue(*b_obj, 0)");
-        let _cmp = CmpEQImpl_f64_f64(4.2, GetDoubleFieldValue(b_obj.internal_op_deref_const_6bcd5(), 1));
-        rt::check!(_cmp, V8_Fatal, c"4.2 == GetDoubleFieldValue(*b_obj, 1)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            b_obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(b_obj.internal_op_deref_const_6bcd5(), 2),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*b_obj == GetFieldValue(*b_obj, 2)");
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-            Smi::FromInt(142),
-            GetFieldValue(b_obj.internal_op_deref_const_6bcd5(), 3),
-        );
-        rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(142) == GetFieldValue(*b_obj, 3)");
-        let _cmp = CmpEQImpl_f64_f64(14.2, GetDoubleFieldValue(b_obj.internal_op_deref_const_6bcd5(), 4));
-        rt::check!(_cmp, V8_Fatal, c"14.2 == GetDoubleFieldValue(*b_obj, 4)");
-        let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<JSObject>(
-            b_obj.internal_op_deref_const_6bcd5(),
-            GetFieldValue(b_obj.internal_op_deref_const_6bcd5(), 5),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*b_obj == GetFieldValue(*b_obj, 5)");
-        rt::check!(
-            Self::IsObjectShrinkable(this, b_obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"IsObjectShrinkable(*b_obj)"
-        );
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), get_field_value(b_obj.deref(), 0));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == GetFieldValue(*b_obj, 0)");
+        let _cmp = cmp_eq_impl_f64(4.2, get_double_field_value_i32(b_obj.deref(), 1));
+        rt::check!(_cmp, v8_fatal, c"4.2 == GetDoubleFieldValue(*b_obj, 1)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(b_obj.deref(), get_field_value(b_obj.deref(), 2));
+        rt::check!(_cmp, v8_fatal, c"*b_obj == GetFieldValue(*b_obj, 2)");
+        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(142), get_field_value(b_obj.deref(), 3));
+        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(142) == GetFieldValue(*b_obj, 3)");
+        let _cmp = cmp_eq_impl_f64(14.2, get_double_field_value_i32(b_obj.deref(), 4));
+        rt::check!(_cmp, v8_fatal, c"14.2 == GetDoubleFieldValue(*b_obj, 4)");
+        let _cmp = cmp_eq_impl_tagged_object_2::<JSObject>(b_obj.deref(), get_field_value(b_obj.deref(), 5));
+        rt::check!(_cmp, v8_fatal, c"*b_obj == GetFieldValue(*b_obj, 5)");
+        check!(Self::is_object_shrinkable(this, b_obj.deref()), c"IsObjectShrinkable(*b_obj)");
         // Create several subclass instances to complete the tracking.
-        for _ in 1..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
                 c"b_initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_B_script));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                Self::IsObjectShrinkable(this, tmp.internal_op_deref_const_6bcd5()),
-            );
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+            let tmp = DirectHandle::<JSObject>::from_handle(Self::run_i(this, new_b_script));
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
+                Self::is_object_shrinkable(this, tmp.deref()),
                 c"b_initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(
-                b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            ),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(b_initial_map.arrow().arrow().arrow()),
             c"!b_initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !Self::IsObjectShrinkable(this, b_obj.internal_op_deref_const_6bcd5()),
-            V8_Fatal,
-            c"!IsObjectShrinkable(*b_obj)"
-        );
+        check!(!Self::is_object_shrinkable(this, b_obj.deref()), c"!IsObjectShrinkable(*b_obj)");
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             6,
-            Map::GetInObjectProperties(
-                HeapObject::map(b_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(b_obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"6 == b_obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"6 == b_obj->map()->GetInObjectProperties()");
     }
 
     #[inline]
-    pub unsafe fn TestSubclassObjectBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_object_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_OBJECT_TYPE,
@@ -1423,7 +971,7 @@ impl InObjectSlackTrackingTest {
             c"true".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_OBJECT_TYPE,
@@ -1431,7 +979,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A3".as_ptr(),
             instance_types::JS_OBJECT_TYPE,
@@ -1442,8 +990,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassFunctionBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_function_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_FUNCTION_TYPE,
@@ -1451,7 +999,7 @@ impl InObjectSlackTrackingTest {
             c"'return 153;'".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_FUNCTION_TYPE,
@@ -1462,8 +1010,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassBooleanBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_boolean_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1471,7 +1019,7 @@ impl InObjectSlackTrackingTest {
             c"true".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1482,9 +1030,9 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassErrorBuiltin(this: *mut Self) {
+    pub unsafe fn test_subclass_error_builtin(this: *mut Self) {
         let first_field: i32 = 3;
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1492,7 +1040,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1500,7 +1048,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A3".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1508,7 +1056,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A4".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1516,7 +1064,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A5".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1524,7 +1072,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A6".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1532,7 +1080,7 @@ impl InObjectSlackTrackingTest {
             c"'err'".as_ptr(),
             first_field,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A7".as_ptr(),
             instance_types::JS_ERROR_TYPE,
@@ -1543,8 +1091,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassNumberBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_number_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1552,7 +1100,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1563,8 +1111,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassDateBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_date_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_DATE_TYPE,
@@ -1575,8 +1123,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassStringBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_string_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1584,7 +1132,7 @@ impl InObjectSlackTrackingTest {
             c"'some string'".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
@@ -1595,9 +1143,9 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassRegExpBuiltin(this: *mut Self) {
+    pub unsafe fn test_subclass_regexp_builtin(this: *mut Self) {
         let first_field: i32 = 1;
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_REG_EXP_TYPE,
@@ -1608,8 +1156,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassArrayBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_array_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_ARRAY_TYPE,
@@ -1620,8 +1168,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassTypedArrayBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_typed_array_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"AUint8".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1629,7 +1177,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AInt8".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1637,7 +1185,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AUint16".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1645,7 +1193,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AInt16".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1653,7 +1201,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AUint32".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1661,7 +1209,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AInt32".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1669,7 +1217,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"ABigUint64".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1677,7 +1225,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"ABigInt64".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1685,7 +1233,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AUint8Clamped".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1693,7 +1241,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AFloat32".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1701,7 +1249,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AFloat64".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1709,7 +1257,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"AFloat16".as_ptr(),
             instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1720,8 +1268,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassCollectionBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_collection_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_SET_TYPE,
@@ -1729,7 +1277,7 @@ impl InObjectSlackTrackingTest {
             rt::EMPTY.as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_MAP_TYPE,
@@ -1737,7 +1285,7 @@ impl InObjectSlackTrackingTest {
             rt::EMPTY.as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A3".as_ptr(),
             instance_types::JS_WEAK_SET_TYPE,
@@ -1745,7 +1293,7 @@ impl InObjectSlackTrackingTest {
             rt::EMPTY.as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A4".as_ptr(),
             instance_types::JS_WEAK_MAP_TYPE,
@@ -1756,8 +1304,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassArrayBufferBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_array_buffer_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_ARRAY_BUFFER_TYPE,
@@ -1765,7 +1313,7 @@ impl InObjectSlackTrackingTest {
             c"42".as_ptr(),
             0,
         );
-        Self::TestSubclassBuiltin(
+        Self::test_subclass_builtin(
             this,
             c"A2".as_ptr(),
             instance_types::JS_DATA_VIEW_TYPE,
@@ -1776,8 +1324,8 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn TestSubclassPromiseBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(
+    pub unsafe fn test_subclass_promise_builtin(this: *mut Self) {
+        Self::test_subclass_builtin(
             this,
             c"A1".as_ptr(),
             instance_types::JS_PROMISE_TYPE,
@@ -1790,71 +1338,63 @@ impl InObjectSlackTrackingTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectBasic_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_VTABLE: rt::Const<(rt::VTable<InObjectSlackTrackingTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InObjectSlackTrackingTestVtable {
+            destroy: InObjectSlackTrackingTest::destroy,
+            delete: |p0| unsafe {
+                InObjectSlackTrackingTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectBasic_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test),
-    pub Setup: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct InObjectSlackTrackingTestJSObjectBasicTest {
+    pub base: InObjectSlackTrackingTest,
 }
 
-pub static InObjectSlackTrackingTest_JSObjectBasic_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSObjectBasic_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSObjectBasic_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSObjectBasic_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSObjectBasic_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSObjectBasic_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_JSObjectBasic_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSObjectBasic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestJSObjectBasic(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestJSObjectBasicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_js_object_basic(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6f3a_66f3a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSObjectBasicTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSObjectBasic".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1865,104 +1405,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 724,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 724,
             ),
-            __Cr_unique_ptr_6f3a_66f3a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_JSObjectBasic_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_JSObjectBasic_Test>::internal_new_8d24c(),
-                );
+            UniquePtrInObjectSlackTrackingTestJSObjectBasicTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSObjectBasicTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSObjectBasicTest>::new_in_object_slack_tracking_test_js_object_basic_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSObjectBasic_Test {
+impl InObjectSlackTrackingTestJSObjectBasicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestJSObjectBasicTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSObjectBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestJSObjectBasicTestVtable {
+        destroy: InObjectSlackTrackingTestJSObjectBasicTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestJSObjectBasicTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSObjectBasicTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestJSObjectBasic(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_js_object_basic(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_js_object_basic_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9e9d_49e9d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSObjectBasicNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSObjectBasicNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1973,98 +1515,99 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 726,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 726,
             ),
-            __Cr_unique_ptr_9e9d_49e9d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test>::internal_new_525dd(),
-                );
+            UniquePtrInObjectSlackTrackingTestJSObjectBasicNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest>::new_in_object_slack_tracking_test_js_object_basic_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test {
+impl InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectComplex_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestJSObjectBasicNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectComplex_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplex_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_JSObjectComplex_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSObjectComplex_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_BASIC_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSObjectBasicNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSObjectComplex_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSObjectComplex_Test::dtor,
+    slots: InObjectSlackTrackingTestJSObjectBasicNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSObjectComplex_Test::dtor(p0);
+            InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSObjectComplex_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSObjectBasicNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_JSObjectComplex_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSObjectComplex_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSObjectComplexTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestJSObjectComplex(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestJSObjectComplexTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_js_object_complex(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_js_object_complex_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a027);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSObjectComplexTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSObjectComplex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2075,104 +1618,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 732,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 732,
             ),
-            unique_ptr_a027::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_JSObjectComplex_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_JSObjectComplex_Test>::internal_new_ccde0(),
-                );
+            UniquePtrInObjectSlackTrackingTestJSObjectComplexTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSObjectComplexTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSObjectComplexTest>::new_in_object_slack_tracking_test_js_object_complex_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSObjectComplex_Test {
+impl InObjectSlackTrackingTestJSObjectComplexTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestJSObjectComplexTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSObjectComplexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestJSObjectComplexTestVtable {
+        destroy: InObjectSlackTrackingTestJSObjectComplexTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestJSObjectComplexTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSObjectComplexTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestJSObjectComplex(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_js_object_complex(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_js_object_complex_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ec37_fec37);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSObjectComplexNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSObjectComplexNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2183,102 +1728,100 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 734,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 734,
             ),
-            __Cr_unique_ptr_ec37_fec37::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test,
-                >::internal_new_02b20());
+            UniquePtrInObjectSlackTrackingTestJSObjectComplexNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest>::new_in_object_slack_tracking_test_js_object_complex_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test {
+impl InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestJSObjectComplexNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_OBJECT_COMPLEX_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSObjectComplexNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test::dtor,
+    slots: InObjectSlackTrackingTestJSObjectComplexNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test::dtor(p0);
+            InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSObjectComplexNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSGeneratorObjectBasicTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestJSGeneratorObjectBasic(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestJSGeneratorObjectBasicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_js_generator_object_basic(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_js_generator_object_basic_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b4fe);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSGeneratorObjectBasic".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2289,105 +1832,109 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 740,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 740,
             ),
-            unique_ptr_b4fe::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test>::internal_new_feb93(),
-                );
+            UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSGeneratorObjectBasicTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSGeneratorObjectBasicTest>::new_in_object_slack_tracking_test_js_generator_object_basic_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test {
+impl InObjectSlackTrackingTestJSGeneratorObjectBasicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestJSGeneratorObjectBasic(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSGeneratorObjectBasicTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSGeneratorObjectBasicTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestJSGeneratorObjectBasicTestVtable {
+        destroy: InObjectSlackTrackingTestJSGeneratorObjectBasicTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestJSGeneratorObjectBasicTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSGeneratorObjectBasicTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_js_generator_object_basic(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_js_generator_object_basic_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5a4a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSGeneratorObjectBasicNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2398,103 +1945,102 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 744,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 744,
             ),
-            unique_ptr_5a4a::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test,
-                >::internal_new_a8fb2());
+            UniquePtrInObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest>::new_in_object_slack_tracking_test_js_generator_object_basic_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test {
+impl InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassBasicNoBaseClassInstances(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_JS_GENERATOR_OBJECT_BASIC_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestJSGeneratorObjectBasicNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_basic_no_base_class_instances(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_subclass_basic_no_base_class_instances_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_33ee);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBasicNoBaseClassInstances".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2505,108 +2051,111 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 750,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 750,
             ),
-            unique_ptr_33ee::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test,
-                >::internal_new_54886());
+            UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest>::new_in_object_slack_tracking_test_subclass_basic_no_base_class_instances_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test {
+impl InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassBasicNoBaseClassInstances(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_test_info_: rt::Late<
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_basic_no_base_class_instances(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_basic_no_base_class_instances_no_inline_new_test_test_info()
+{
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8400);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBasicNoBaseClassInstancesNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2617,99 +2166,112 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesN
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 755,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 755,
             ),
-            unique_ptr_8400::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test,
-                >::internal_new_adc8f());
+            UniquePtrInObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest::release({
+                *t_4.p() =
+                    make_unique::<
+                        TestFactoryImplVtable<
+                            InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest,
+                        >,
+                    >(
+                        TestFactoryImplVtable::<
+                            InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest,
+                        >::new_in_object_slack_tracking_test_subclass_basic_no_base_class_instances_no_inline_new_test(
+                        ),
+                    );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_NO_INLINE_NEW_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasic_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasic_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test),
-    pub Setup: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBasic_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBasic_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_BASE_CLASS_INSTANCES_NO_INLINE_NEW_TEST_VTABLE: rt::Const<
+    (rt::VTable<InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBasic_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBasic_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBasic_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBasic_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBasicNoBaseClassInstancesNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassBasic_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBasic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBasicTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassBasic(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassBasicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_basic(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBasic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasic_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_basic_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4475);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBasicTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBasic".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2720,104 +2282,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasic_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 761,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 761,
             ),
-            unique_ptr_4475::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassBasic_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassBasic_Test>::internal_new_3e3d8(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassBasicTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassBasicTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassBasicTest>::new_in_object_slack_tracking_test_subclass_basic_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBasic_Test {
+impl InObjectSlackTrackingTestSubclassBasicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassBasicTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassBasicTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBasicTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassBasicTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBasicTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBasicNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassBasic(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassBasicNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_basic(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_basic_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ad2d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBasicNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBasicNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2828,209 +2392,214 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 763,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 763,
             ),
-            unique_ptr_ad2d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test>::internal_new_05937(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassBasicNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassBasicNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassBasicNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_basic_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassBasicNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Subclasses_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassBasicNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassBasicNoInlineNewTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Subclasses_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test),
-    pub Setup: unsafe fn(*mut InObjectSlackTrackingTest_Subclasses_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_Subclasses_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_Subclasses_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BASIC_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassBasicNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_Subclasses_Test_vtable {
-        destroy: InObjectSlackTrackingTest_Subclasses_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassBasicNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBasicNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_Subclasses_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassBasicNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_Subclasses_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBasicNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_Subclasses_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_Subclasses_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 50);
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 128);
-        InObjectSlackTrackingTest::TestSubclassChain(this as *mut InObjectSlackTrackingTest, &raw const hierarchy_desc);
-    }
-}
-
-pub static InObjectSlackTrackingTest_Subclasses_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_InObjectSlackTrackingTest_Subclasses_Test_test_info_() {
-    *InObjectSlackTrackingTest_Subclasses_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_85c9_885c9);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Subclasses".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        769,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_InObjectSlackTrackingTest(),
-                SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
-                    769,
-                ),
-                SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
-                    769,
-                ),
-                __Cr_unique_ptr_85c9_885c9::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_Subclasses_Test>>(
-                        TestFactoryImpl::<InObjectSlackTrackingTest_Subclasses_Test>::internal_new_8c3c7(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl InObjectSlackTrackingTest_Subclasses_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain1_Test {
+pub struct InObjectSlackTrackingTestSubclassesTest {
     pub base: InObjectSlackTrackingTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain1_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_LongSubclassChain1_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_LongSubclassChain1_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_LongSubclassChain1_Test_vtable {
-        destroy: InObjectSlackTrackingTest_LongSubclassChain1_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_LongSubclassChain1_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_LongSubclassChain1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_LongSubclassChain1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_LongSubclassChain1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
-        for i in 0..7i32 {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, i * 10);
-        }
-        InObjectSlackTrackingTest::TestSubclassChain(this as *mut InObjectSlackTrackingTest, &raw const hierarchy_desc);
+impl InObjectSlackTrackingTestSubclassesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 50);
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 128);
+        InObjectSlackTrackingTest::test_subclass_chain(
+            this as *mut InObjectSlackTrackingTest,
+            &raw const hierarchy_desc,
+        );
     }
 }
 
-pub static InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASSES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_() {
-    *InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclasses_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASSES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4ac6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"Subclasses".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    769,
+                );
+                t_2.live()
+            },
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
+                769,
+            ),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
+                769,
+            ),
+            UniquePtrInObjectSlackTrackingTestSubclassesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassesTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassesTest>::new_in_object_slack_tracking_test_subclasses_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl InObjectSlackTrackingTestSubclassesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASSES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassesTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASSES_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassesTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassesTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestLongSubclassChain1Test {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestLongSubclassChain1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
+        for i in 0..7i32 {
+            VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, i * 10);
+        }
+        InObjectSlackTrackingTest::test_subclass_chain(
+            this as *mut InObjectSlackTrackingTest,
+            &raw const hierarchy_desc,
+        );
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN1_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_long_subclass_chain1_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestLongSubclassChain1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"LongSubclassChain1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3041,105 +2610,107 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 776,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 776,
             ),
-            unique_ptr_4ac6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_LongSubclassChain1_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_LongSubclassChain1_Test>::internal_new_5b8b5(),
-                );
+            UniquePtrInObjectSlackTrackingTestLongSubclassChain1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestLongSubclassChain1Test>>(TestFactoryImplVtable::<InObjectSlackTrackingTestLongSubclassChain1Test>::new_in_object_slack_tracking_test_long_subclass_chain1_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_LongSubclassChain1_Test {
+impl InObjectSlackTrackingTestLongSubclassChain1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain2_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestLongSubclassChain1TestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain2_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain2_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_LongSubclassChain2_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_LongSubclassChain2_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN1_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestLongSubclassChain1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_LongSubclassChain2_Test_vtable {
-        destroy: InObjectSlackTrackingTest_LongSubclassChain2_Test::dtor,
+    slots: InObjectSlackTrackingTestLongSubclassChain1TestVtable {
+        destroy: InObjectSlackTrackingTestLongSubclassChain1Test::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_LongSubclassChain2_Test::dtor(p0);
+            InObjectSlackTrackingTestLongSubclassChain1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_LongSubclassChain2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestLongSubclassChain1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_LongSubclassChain2_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_LongSubclassChain2_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestLongSubclassChain2Test {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 10);
+impl InObjectSlackTrackingTestLongSubclassChain2Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 10);
         for _ in 0..42i32 {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 0);
+            VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 0);
         }
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 230);
-        InObjectSlackTrackingTest::TestSubclassChain(this as *mut InObjectSlackTrackingTest, &raw const hierarchy_desc);
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 230);
+        InObjectSlackTrackingTest::test_subclass_chain(
+            this as *mut InObjectSlackTrackingTest,
+            &raw const hierarchy_desc,
+        );
     }
 }
 
-pub static InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN2_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_() {
-    *InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_long_subclass_chain2_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6d39);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestLongSubclassChain2Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"LongSubclassChain2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3150,103 +2721,105 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 784,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 784,
             ),
-            unique_ptr_6d39::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_LongSubclassChain2_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_LongSubclassChain2_Test>::internal_new_551f1(),
-                );
+            UniquePtrInObjectSlackTrackingTestLongSubclassChain2Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestLongSubclassChain2Test>>(TestFactoryImplVtable::<InObjectSlackTrackingTestLongSubclassChain2Test>::new_in_object_slack_tracking_test_long_subclass_chain2_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_LongSubclassChain2_Test {
+impl InObjectSlackTrackingTestLongSubclassChain2Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN2_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain3_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestLongSubclassChain2TestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain2Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_LongSubclassChain3_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_LongSubclassChain3_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_LongSubclassChain3_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_LongSubclassChain3_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN2_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestLongSubclassChain2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_LongSubclassChain3_Test_vtable {
-        destroy: InObjectSlackTrackingTest_LongSubclassChain3_Test::dtor,
+    slots: InObjectSlackTrackingTestLongSubclassChain2TestVtable {
+        destroy: InObjectSlackTrackingTestLongSubclassChain2Test::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_LongSubclassChain3_Test::dtor(p0);
+            InObjectSlackTrackingTestLongSubclassChain2Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_LongSubclassChain3_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestLongSubclassChain2Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_LongSubclassChain3_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_LongSubclassChain3_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestLongSubclassChain3Test {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
+impl InObjectSlackTrackingTestLongSubclassChain3Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
         for _ in 0..42i32 {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 5);
+            VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 5);
         }
-        InObjectSlackTrackingTest::TestSubclassChain(this as *mut InObjectSlackTrackingTest, &raw const hierarchy_desc);
+        InObjectSlackTrackingTest::test_subclass_chain(
+            this as *mut InObjectSlackTrackingTest,
+            &raw const hierarchy_desc,
+        );
     }
 }
 
-pub static InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN3_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_() {
-    *InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_long_subclass_chain3_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN3_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3c70);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestLongSubclassChain3Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"LongSubclassChain3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3257,221 +2830,188 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 794,
             ),
-            unique_ptr_3c70::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_LongSubclassChain3_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_LongSubclassChain3_Test>::internal_new_d44b2(),
-                );
+            UniquePtrInObjectSlackTrackingTestLongSubclassChain3Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestLongSubclassChain3Test>>(TestFactoryImplVtable::<InObjectSlackTrackingTestLongSubclassChain3Test>::new_in_object_slack_tracking_test_long_subclass_chain3_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_LongSubclassChain3_Test {
+impl InObjectSlackTrackingTestLongSubclassChain3Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN3_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestLongSubclassChain3TestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestLongSubclassChain3Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_LONG_SUBCLASS_CHAIN3_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestLongSubclassChain3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_vtable {
-        destroy: InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test::dtor,
+    slots: InObjectSlackTrackingTestLongSubclassChain3TestVtable {
+        destroy: InObjectSlackTrackingTestLongSubclassChain3Test::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test::dtor(p0);
+            InObjectSlackTrackingTestLongSubclassChain3Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestLongSubclassChain3Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
-        let kNoOverflowCount: i32 = 5;
-        for _ in 0..kNoOverflowCount {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 50);
+impl InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
+        let no_overflow_count: i32 = 5;
+        for _ in 0..no_overflow_count {
+            VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 50);
         }
         // In this class we are going to have properties in the backing store.
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 100);
-        InObjectSlackTrackingTest::CreateClassHierarchy(
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 100);
+        InObjectSlackTrackingTest::create_class_hierarchy(
             this as *mut InObjectSlackTrackingTest,
             &raw const hierarchy_desc,
         );
         // For the last class in the hierarchy we need different checks.
         {
-            let cur_class = kNoOverflowCount;
-            rt::local!(class_name, basic_string<i8>);
-            GetClassName(class_name, cur_class);
-            let _class_name = rt::guard(class_name);
+            let cur_class = no_overflow_count;
+            rt::object!(basic_string<i8>, class_name = get_class_name(cur_class));
             // Create |class_name| objects and check slack tracking.
             let new_script =
-                InObjectSlackTrackingTest::GetNewObjectScript(this as *mut InObjectSlackTrackingTest, class_name);
-            let func = InObjectSlackTrackingTest::GetLexical_JSFunction_string_ref(
-                this as *mut InObjectSlackTrackingTest,
-                class_name,
-            );
-            let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+                InObjectSlackTrackingTest::get_new_object_script(this as *mut InObjectSlackTrackingTest, class_name);
+            let func =
+                InObjectSlackTrackingTest::get_lexical_string(this as *mut InObjectSlackTrackingTest, class_name);
+            let obj = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
                 this as *mut InObjectSlackTrackingTest,
                 new_script,
             ));
-            rt::check!(
-                JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"func->has_initial_map()"
-            );
-            let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-                JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
+            check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+            let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
             // There must be no slack left.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                JSObject::kMaxInstanceSize,
-                Map::instance_size(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
+            let _cmp = cmp_eq_impl_i32(
+                JSObject::MAX_INSTANCE_SIZE,
+                Map::instance_size(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            );
+            rt::check!(_cmp, v8_fatal, c"JSObject::kMaxInstanceSize == obj->map()->instance_size()");
+            let _cmp = cmp_eq_impl_i32(
+                MAX_INOBJECT_PROPERTIES,
+                Map::get_in_object_properties(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 ),
             );
-            rt::check!(_cmp, V8_Fatal, c"JSObject::kMaxInstanceSize == obj->map()->instance_size()");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                kMaxInobjectProperties,
-                Map::GetInObjectProperties(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ),
-            );
-            rt::check!(_cmp, V8_Fatal, c"kMaxInobjectProperties == obj->map()->GetInObjectProperties()");
+            rt::check!(_cmp, v8_fatal, c"kMaxInobjectProperties == obj->map()->GetInObjectProperties()");
             // One instance was created.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                Map::kSlackTrackingCounterStart - 1,
-                Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            check_eq!(
+                Map::SLACK_TRACKING_COUNTER_START - 1,
+                Map::construction_counter(initial_map.arrow().arrow().arrow()),
+                c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
             );
-            rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
             // Create several instances to complete the tracking.
-            for _ in 1..Map::kGenerousAllocationCount {
-                rt::check!(
-                    Map::IsInobjectSlackTrackingInProgress(
-                        initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    ),
-                    V8_Fatal,
+            for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+                check!(
+                    Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                     c"initial_map->IsInobjectSlackTrackingInProgress()"
                 );
-                let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+                let tmp = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
                     this as *mut InObjectSlackTrackingTest,
                     new_script,
                 ));
-                rt::check!(
-                    !InObjectSlackTrackingTest::IsObjectShrinkable(
+                check!(
+                    !InObjectSlackTrackingTest::is_object_shrinkable(
                         this as *mut InObjectSlackTrackingTest,
-                        tmp.internal_op_deref_const_6bcd5()
+                        tmp.deref()
                     ),
-                    V8_Fatal,
                     c"!IsObjectShrinkable(*tmp)"
                 );
             }
-            rt::check!(
-                !Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"!initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            rt::check!(
-                !InObjectSlackTrackingTest::IsObjectShrinkable(
-                    this as *mut InObjectSlackTrackingTest,
-                    obj.internal_op_deref_const_6bcd5()
-                ),
-                V8_Fatal,
+            check!(
+                !InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
                 c"!IsObjectShrinkable(*obj)"
             );
             // No slack left.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                kMaxInobjectProperties,
-                Map::GetInObjectProperties(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
+            let _cmp = cmp_eq_impl_i32(
+                MAX_INOBJECT_PROPERTIES,
+                Map::get_in_object_properties(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 ),
             );
-            rt::check!(_cmp, V8_Fatal, c"kMaxInobjectProperties == obj->map()->GetInObjectProperties()");
+            rt::check!(_cmp, v8_fatal, c"kMaxInobjectProperties == obj->map()->GetInObjectProperties()");
         }
         // The other classes in the hierarchy are not affected.
-        InObjectSlackTrackingTest::TestClassHierarchy(
+        InObjectSlackTrackingTest::test_class_hierarchy(
             this as *mut InObjectSlackTrackingTest,
             &raw const hierarchy_desc,
-            kNoOverflowCount,
+            no_overflow_count,
         );
     }
 }
 
-pub static InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INOBJECT_PROPETIES_COUNT_OVERFLOW_IN_SUBCLASS_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_test_info_() {
-    *InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_inobject_propeties_count_overflow_in_subclass_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_INOBJECT_PROPETIES_COUNT_OVERFLOW_IN_SUBCLASS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2bff);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InobjectPropetiesCountOverflowInSubclass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3482,149 +3022,146 @@ pub unsafe fn start_InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSu
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 802,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 802,
             ),
-            unique_ptr_2bff::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test,
-                >::internal_new_f2ce3());
+            UniquePtrInObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest>::new_in_object_slack_tracking_test_inobject_propeties_count_overflow_in_subclass_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
+impl InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_vtable {
-        destroy: InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_INOBJECT_PROPETIES_COUNT_OVERFLOW_IN_SUBCLASS_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(os, ostringstream);
-        ostringstream::ctor(os);
-        let _os = rt::guard(os);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INOBJECT_PROPETIES_COUNT_OVERFLOW_IN_SUBCLASS_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTestVtable {
+        destroy: InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestInobjectPropetiesCountOverflowInSubclassTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(os = basic_ostringstream::construct());
         // An index key does not require space in the property backing store.
         // Allocate for non-index key.
         // Do not allocate for index key.
         // Do not allocate for index key.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f() {\n    var o = {\n      '-1': 42,\n      1: 42,\n      '2': 42\n    };\n    return o;\n  }\n\n  return f();\n} )();".as_ptr());
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
+        print_str(os as *mut basic_ostream, c"(function() {\n  function f() {\n    var o = {\n      '-1': 42,\n      1: 42,\n      '2': 42\n    };\n    return o;\n  }\n\n  return f();\n} )();".as_ptr());
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 1, os);
         // Avoid over-/under-allocation for computed property names.
         // Do not allocate for index key.
         // Do not allocate for index key.
         // Allocate for property with computed name.
         // Do not allocate for index key.
         // Do not allocate for index key.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  'use strict';\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      '4': 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
+        print_str(os as *mut basic_ostream, c"(function() {\n  'use strict';\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      '4': 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 1, os);
         // Conversion to index key.
         // Do not allocate for index key.
         // Do not allocate for index key.
         // Allocate for property with computed name.
         // Do not allocate for index key.
         // Do not allocate for index key.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      get 12() {}\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
-        op_shl_char_traits_i8_i8_ptr(
-            os as *mut ostream,
+        print_str(os as *mut basic_ostream, c"(function() {\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      get 12() {}\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 1, os);
+        print_str(
+            os as *mut basic_ostream,
             c"(function() {\n  function f() {\n    var o = {};\n    return o;\n  }\n\n  return f();\n} )();".as_ptr(),
         );
         // Empty objects have slack for 4 properties.
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 4, os);
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 4, os);
         // Allocate for constant property.
         // Allocate for property with computed name.
         // Allocate for constant property.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      b: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 3, os);
+        print_str(os as *mut basic_ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      b: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 3, os);
         // Allocate for constant property.
         // Do not allocate for __proto__.
         // Allocate for property with computed name.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      __proto__: 42,\n      [x]: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
+        print_str(os as *mut basic_ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      __proto__: 42,\n      [x]: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         // __proto__ is not allocated in the backing store.
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 2, os);
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 2, os);
         // Allocate for constant property.
         // Allocate for property with computed name.
         // Do not allocate for __proto__.
-        op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      __proto__: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
-        InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 2, os);
+        print_str(os as *mut basic_ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      __proto__: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
+        InObjectSlackTrackingTest::check_expected_properties(this as *mut InObjectSlackTrackingTest, 2, os);
     }
 }
 
-pub static InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_OBJECT_LITERAL_PROPERTY_BACKING_STORE_SIZE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_test_info_() {
-    *InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_object_literal_property_backing_store_size_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_OBJECT_LITERAL_PROPERTY_BACKING_STORE_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cb2e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ObjectLiteralPropertyBackingStoreSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3635,231 +3172,192 @@ pub unsafe fn start_InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreS
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 854,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 854,
             ),
-            unique_ptr_cb2e::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test,
-                >::internal_new_66b6a());
+            UniquePtrInObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest>::new_in_object_slack_tracking_test_object_literal_property_backing_store_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
+impl InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_OBJECT_LITERAL_PROPERTY_BACKING_STORE_SIZE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SlowModeSubclass_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SlowModeSubclass_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SlowModeSubclass_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SlowModeSubclass_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SlowModeSubclass_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_OBJECT_LITERAL_PROPERTY_BACKING_STORE_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SlowModeSubclass_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SlowModeSubclass_Test::dtor,
+    slots: InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTestVtable {
+        destroy: InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SlowModeSubclass_Test::dtor(p0);
+            InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SlowModeSubclass_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestObjectLiteralPropertyBackingStoreSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SlowModeSubclass_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSlowModeSubclassTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
+impl InObjectSlackTrackingTestSlowModeSubclassTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if (*V8_FLAGS.p()).stress_concurrent_allocation.to_bool() {
             return;
         }
-        let mut hierarchy_desc = vector_i32::new();
-        let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
-        let kNoOverflowCount: i32 = 5;
-        for _ in 0..kNoOverflowCount {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 50);
+        rt::scoped!(VectorI32Allocator, hierarchy_desc = VectorI32Allocator::new());
+        let no_overflow_count: i32 = 5;
+        for _ in 0..no_overflow_count {
+            VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 50);
         }
         // This class should go dictionary mode.
-        vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, 1000);
-        InObjectSlackTrackingTest::CreateClassHierarchy(
+        VectorI32Allocator::push_back_move_move(&raw mut hierarchy_desc, 1000);
+        InObjectSlackTrackingTest::create_class_hierarchy(
             this as *mut InObjectSlackTrackingTest,
             &raw const hierarchy_desc,
         );
         // For the last class in the hierarchy we need different checks.
         {
-            let cur_class = kNoOverflowCount;
-            rt::local!(class_name, basic_string<i8>);
-            GetClassName(class_name, cur_class);
-            let _class_name = rt::guard(class_name);
+            let cur_class = no_overflow_count;
+            rt::object!(basic_string<i8>, class_name = get_class_name(cur_class));
             // Create |class_name| objects and check slack tracking.
             let new_script =
-                InObjectSlackTrackingTest::GetNewObjectScript(this as *mut InObjectSlackTrackingTest, class_name);
-            let func = InObjectSlackTrackingTest::GetLexical_JSFunction_string_ref(
-                this as *mut InObjectSlackTrackingTest,
-                class_name,
-            );
-            let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+                InObjectSlackTrackingTest::get_new_object_script(this as *mut InObjectSlackTrackingTest, class_name);
+            let func =
+                InObjectSlackTrackingTest::get_lexical_string(this as *mut InObjectSlackTrackingTest, class_name);
+            let obj = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
                 this as *mut InObjectSlackTrackingTest,
                 new_script,
             ));
-            rt::check!(
-                JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"func->has_initial_map()"
-            );
-            let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-                JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
+            check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+            let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
             // Object should go dictionary mode.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                JSObject::kHeaderSize,
-                Map::instance_size(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ),
+            let _cmp = cmp_eq_impl_i32(
+                JSObject::HEADER_SIZE,
+                Map::instance_size(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
             );
-            rt::check!(_cmp, V8_Fatal, c"JSObject::kHeaderSize == obj->map()->instance_size()");
-            rt::check!(
-                Map::is_dictionary_map(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow()
-                ),
-                V8_Fatal,
+            rt::check!(_cmp, v8_fatal, c"JSObject::kHeaderSize == obj->map()->instance_size()");
+            check!(
+                Map::is_dictionary_map(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
                 c"obj->map()->is_dictionary_map()"
             );
             // One instance was created.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                Map::kSlackTrackingCounterStart - 1,
-                Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            check_eq!(
+                Map::SLACK_TRACKING_COUNTER_START - 1,
+                Map::construction_counter(initial_map.arrow().arrow().arrow()),
+                c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
             );
-            rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
             // Create several instances to complete the tracking.
-            for _ in 1..Map::kGenerousAllocationCount {
-                rt::check!(
-                    Map::IsInobjectSlackTrackingInProgress(
-                        initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    ),
-                    V8_Fatal,
+            for _ in 1..Map::GENEROUS_ALLOCATION_COUNT {
+                check!(
+                    Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                     c"initial_map->IsInobjectSlackTrackingInProgress()"
                 );
-                let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+                let tmp = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
                     this as *mut InObjectSlackTrackingTest,
                     new_script,
                 ));
-                rt::check!(
-                    !InObjectSlackTrackingTest::IsObjectShrinkable(
+                check!(
+                    !InObjectSlackTrackingTest::is_object_shrinkable(
                         this as *mut InObjectSlackTrackingTest,
-                        tmp.internal_op_deref_const_6bcd5()
+                        tmp.deref()
                     ),
-                    V8_Fatal,
                     c"!IsObjectShrinkable(*tmp)"
                 );
             }
-            rt::check!(
-                !Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"!initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            rt::check!(
-                !InObjectSlackTrackingTest::IsObjectShrinkable(
-                    this as *mut InObjectSlackTrackingTest,
-                    obj.internal_op_deref_const_6bcd5()
-                ),
-                V8_Fatal,
+            check!(
+                !InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
                 c"!IsObjectShrinkable(*obj)"
             );
             // Object should stay in dictionary mode.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                JSObject::kHeaderSize,
-                Map::instance_size(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ),
+            let _cmp = cmp_eq_impl_i32(
+                JSObject::HEADER_SIZE,
+                Map::instance_size(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
             );
-            rt::check!(_cmp, V8_Fatal, c"JSObject::kHeaderSize == obj->map()->instance_size()");
-            rt::check!(
-                Map::is_dictionary_map(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow()
-                ),
-                V8_Fatal,
+            rt::check!(_cmp, v8_fatal, c"JSObject::kHeaderSize == obj->map()->instance_size()");
+            check!(
+                Map::is_dictionary_map(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
                 c"obj->map()->is_dictionary_map()"
             );
         }
         // The other classes in the hierarchy are not affected.
-        InObjectSlackTrackingTest::TestClassHierarchy(
+        InObjectSlackTrackingTest::test_class_hierarchy(
             this as *mut InObjectSlackTrackingTest,
             &raw const hierarchy_desc,
-            kNoOverflowCount,
+            no_overflow_count,
         );
     }
 }
 
-pub static InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SLOW_MODE_SUBCLASS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_() {
-    *InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_slow_mode_subclass_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SLOW_MODE_SUBCLASS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6416);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSlowModeSubclassTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SlowModeSubclass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3870,99 +3368,98 @@ pub unsafe fn start_InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 972,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 972,
             ),
-            unique_ptr_6416::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SlowModeSubclass_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SlowModeSubclass_Test>::internal_new_8d11f(),
-                );
+            UniquePtrInObjectSlackTrackingTestSlowModeSubclassTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSlowModeSubclassTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSlowModeSubclassTest>::new_in_object_slack_tracking_test_slow_mode_subclass_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
+impl InObjectSlackTrackingTestSlowModeSubclassTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SLOW_MODE_SUBCLASS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassObjectBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSlowModeSubclassTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSlowModeSubclassTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SLOW_MODE_SUBCLASS_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSlowModeSubclassTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassObjectBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSlowModeSubclassTestVtable {
+        destroy: InObjectSlackTrackingTestSlowModeSubclassTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassObjectBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSlowModeSubclassTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassObjectBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSlowModeSubclassTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassObjectBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassObjectBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassObjectBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassObjectBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_object_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_object_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_818e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassObjectBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3973,105 +3470,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1027,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1027,
             ),
-            unique_ptr_818e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassObjectBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassObjectBuiltin_Test>::internal_new_18b7e(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassObjectBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassObjectBuiltinTest>::new_in_object_slack_tracking_test_subclass_object_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassObjectBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassObjectBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassObjectBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassObjectBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassObjectBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassObjectBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassObjectBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassObjectBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassObjectBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_object_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_object_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c1e9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassObjectBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4082,102 +3580,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_T
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1031,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1031,
             ),
-            unique_ptr_c1e9::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test,
-                >::internal_new_e913a());
+            UniquePtrInObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_object_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_OBJECT_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassObjectBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassFunctionBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassFunctionBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassFunctionBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_function_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_function_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b1e7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassFunctionBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4188,105 +3685,109 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1037,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1037,
             ),
-            unique_ptr_b1e7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test>::internal_new_940ed(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassFunctionBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassFunctionBuiltinTest>::new_in_object_slack_tracking_test_subclass_function_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassFunctionBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassFunctionBuiltin(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassFunctionBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassFunctionBuiltinTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassFunctionBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassFunctionBuiltinTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassFunctionBuiltinTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassFunctionBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_function_builtin(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_subclass_function_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_f278_7f278);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassFunctionBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4297,102 +3798,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1041,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1041,
             ),
-            __Cr_unique_ptr_f278_7f278::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test,
-                >::internal_new_211f0());
+            UniquePtrInObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_function_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_FUNCTION_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassFunctionBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBooleanBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassBooleanBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassBooleanBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_boolean_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_boolean_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bcd8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBooleanBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4403,105 +3903,108 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1047,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1047,
             ),
-            unique_ptr_bcd8::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test>::internal_new_67e63(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassBooleanBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassBooleanBuiltinTest>::new_in_object_slack_tracking_test_subclass_boolean_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassBooleanBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassBooleanBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassBooleanBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassBooleanBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBooleanBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassBooleanBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBooleanBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassBooleanBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_boolean_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_boolean_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4163);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassBooleanBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4512,100 +4015,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1051,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1051,
             ),
-            unique_ptr_4163::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test,
-                >::internal_new_2dbdb());
+            UniquePtrInObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_boolean_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassErrorBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_BOOLEAN_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassErrorBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassErrorBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassErrorBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassBooleanBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassErrorBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassErrorBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassErrorBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassErrorBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_error_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_error_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4aad);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassErrorBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4616,105 +4120,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1057,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1057,
             ),
-            unique_ptr_4aad::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassErrorBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassErrorBuiltin_Test>::internal_new_479b5(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassErrorBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassErrorBuiltinTest>::new_in_object_slack_tracking_test_subclass_error_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassErrorBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassErrorBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassErrorBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassErrorBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassErrorBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassErrorBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassErrorBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassErrorBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassErrorBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_error_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_error_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1f51);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassErrorBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4725,101 +4230,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1061,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1061,
             ),
-            unique_ptr_1f51::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test,
-                >::internal_new_3b971());
+            UniquePtrInObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_error_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassNumberBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ERROR_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassNumberBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassNumberBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassNumberBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassErrorBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassNumberBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassNumberBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassNumberBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassNumberBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_number_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_number_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_744a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassNumberBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4830,105 +4335,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1067,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1067,
             ),
-            unique_ptr_744a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassNumberBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassNumberBuiltin_Test>::internal_new_62275(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassNumberBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassNumberBuiltinTest>::new_in_object_slack_tracking_test_subclass_number_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassNumberBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassNumberBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassNumberBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassNumberBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassNumberBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassNumberBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassNumberBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassNumberBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassNumberBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_number_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_number_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dc98);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassNumberBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4939,100 +4445,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_T
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1071,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1071,
             ),
-            unique_ptr_dc98::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test,
-                >::internal_new_485e1());
+            UniquePtrInObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_number_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassDateBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassDateBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassDateBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassDateBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_NUMBER_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassDateBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassDateBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassDateBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassDateBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassNumberBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassDateBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassDateBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassDateBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassDateBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassDateBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_date_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_date_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_190d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassDateBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5043,105 +4550,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1077,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1077,
             ),
-            unique_ptr_190d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassDateBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassDateBuiltin_Test>::internal_new_95609(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassDateBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassDateBuiltinTest>::new_in_object_slack_tracking_test_subclass_date_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassDateBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassDateBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassDateBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassDateBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassDateBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassDateBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassDateBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassDateBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassDateBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_date_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_date_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_99d7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassDateBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5152,101 +4660,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1081,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1081,
             ),
-            unique_ptr_99d7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test,
-                >::internal_new_3210b());
+            UniquePtrInObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_date_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassStringBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassStringBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassStringBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassStringBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_DATE_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassStringBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassStringBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassStringBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassStringBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassDateBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassStringBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassStringBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassStringBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassStringBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassStringBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_string_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_string_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5b70);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassStringBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5257,105 +4765,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1087,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1087,
             ),
-            unique_ptr_5b70::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassStringBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassStringBuiltin_Test>::internal_new_0c2f1(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassStringBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassStringBuiltinTest>::new_in_object_slack_tracking_test_subclass_string_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassStringBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassStringBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassStringBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassStringBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassStringBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassStringBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassStringBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassStringBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassStringBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_string_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_string_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b39c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassStringBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5366,101 +4875,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_T
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1091,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1091,
             ),
-            unique_ptr_b39c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test,
-                >::internal_new_77596());
+            UniquePtrInObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_string_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_STRING_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassStringBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassRegExpBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassRegExpBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassRegExpBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_regexp_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_regexp_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_11a9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassRegExpBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5471,105 +4980,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1097,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1097,
             ),
-            unique_ptr_11a9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test>::internal_new_05f16(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassRegExpBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassRegExpBuiltinTest>::new_in_object_slack_tracking_test_subclass_regexp_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassRegExpBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassRegExpBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassRegExpBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassRegExpBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassRegExpBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassRegExpBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassRegExpBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassRegExpBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_regexp_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_regexp_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6f1c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassRegExpBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5580,100 +5090,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_T
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1101,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1101,
             ),
-            unique_ptr_6f1c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test,
-                >::internal_new_7251f());
+            UniquePtrInObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_regexp_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test),
-    pub Setup:
-        unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_REGEXP_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassArrayBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassArrayBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassArrayBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassRegExpBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassArrayBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassArrayBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassArrayBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassArrayBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_array_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_array_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ab1c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassArrayBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5684,105 +5195,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1107,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1107,
             ),
-            unique_ptr_ab1c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassArrayBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassArrayBuiltin_Test>::internal_new_9008e(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassArrayBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassArrayBuiltinTest>::new_in_object_slack_tracking_test_subclass_array_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassArrayBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassArrayBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassArrayBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest),
+    pub setup: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassArrayBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassArrayBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassArrayBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassArrayBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassArrayBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassArrayBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_array_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_array_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_cabf_ecabf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassArrayBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5793,102 +5305,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1111,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1111,
             ),
-            __Cr_unique_ptr_cabf_ecabf::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test,
-                >::internal_new_e71f3());
+            UniquePtrInObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_array_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassArrayBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassTypedArrayBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_typed_array_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_typed_array_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d531);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassTypedArrayBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5899,105 +5410,109 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_tes
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1117,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1117,
             ),
-            unique_ptr_d531::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test>::internal_new_038dc(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest>::new_in_object_slack_tracking_test_subclass_typed_array_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassTypedArrayBuiltin(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassTypedArrayBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassTypedArrayBuiltinTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassTypedArrayBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassTypedArrayBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_typed_array_builtin(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_subclass_typed_array_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_08bd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassTypedArrayBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6008,102 +5523,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineN
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1121,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1121,
             ),
-            unique_ptr_08bd::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test,
-                >::internal_new_35e14());
+            UniquePtrInObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_typed_array_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TYPED_ARRAY_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassTypedArrayBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassCollectionBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassCollectionBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassCollectionBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_collection_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_collection_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c6e4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassCollectionBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6114,105 +5628,109 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_tes
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1127,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1127,
             ),
-            unique_ptr_c6e4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test>::internal_new_1df7c(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassCollectionBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassCollectionBuiltinTest>::new_in_object_slack_tracking_test_subclass_collection_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassCollectionBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassCollectionBuiltin(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassCollectionBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassCollectionBuiltinTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassCollectionBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassCollectionBuiltinTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassCollectionBuiltinTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassCollectionBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_collection_builtin(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_subclass_collection_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_674b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassCollectionBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6223,102 +5741,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineN
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1131,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1131,
             ),
-            unique_ptr_674b::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test,
-                >::internal_new_cee69());
+            UniquePtrInObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_collection_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_COLLECTION_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassCollectionBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassArrayBufferBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_array_buffer_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_array_buffer_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_57e2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassArrayBufferBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6329,107 +5846,109 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1137,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1137,
             ),
-            unique_ptr_57e2::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test,
-                >::internal_new_510c5());
+            UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest>::new_in_object_slack_tracking_test_subclass_array_buffer_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassArrayBufferBuiltin(this as *mut InObjectSlackTrackingTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassArrayBufferBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassArrayBufferBuiltinTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassArrayBufferBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassArrayBufferBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_array_buffer_builtin(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_subclass_array_buffer_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a9d9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassArrayBufferBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6440,102 +5959,101 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInline
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1141,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1141,
             ),
-            unique_ptr_a9d9::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test,
-                >::internal_new_45d97());
+            UniquePtrInObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_array_buffer_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_ARRAY_BUFFER_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassArrayBufferBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassPromiseBuiltinTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        InObjectSlackTrackingTest::TestSubclassPromiseBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassPromiseBuiltinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        InObjectSlackTrackingTest::test_subclass_promise_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_promise_builtin_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c1ae);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassPromiseBuiltin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6546,105 +6064,108 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1147,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1147,
             ),
-            unique_ptr_c1ae::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test>>(
-                    TestFactoryImpl::<InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test>::internal_new_b928f(),
-                );
+            UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassPromiseBuiltinTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassPromiseBuiltinTest>::new_in_object_slack_tracking_test_subclass_promise_builtin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test {
+impl InObjectSlackTrackingTestSubclassPromiseBuiltinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassPromiseBuiltinTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassPromiseBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassPromiseBuiltinTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassPromiseBuiltinTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassPromiseBuiltinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassPromiseBuiltinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_inline_new, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
-        let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        InObjectSlackTrackingTest::TestSubclassPromiseBuiltin(this as *mut InObjectSlackTrackingTest);
+impl InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_inline_new = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).inline_new, false));
+        Heap::disable_inline_allocation(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        InObjectSlackTrackingTest::test_subclass_promise_builtin(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_promise_builtin_no_inline_new_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_NO_INLINE_NEW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0449);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassPromiseBuiltinNoInlineNew".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6655,217 +6176,176 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1151,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1151,
             ),
-            unique_ptr_0449::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test,
-                >::internal_new_acde4());
+            UniquePtrInObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest>::new_in_object_slack_tracking_test_subclass_promise_builtin_no_inline_new_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test {
+impl InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_vtable {
-        destroy: InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_NO_INLINE_NEW_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"Object.setPrototypeOf(B, A);\nfunction A() {\n  this.a0 = 0;\n  this.a1 = 1;\n  this.a2 = 1;\n  this.a3 = 1;\n  this.a4 = 1;\n  this.a5 = 1;\n  this.a6 = 1;\n  this.a7 = 1;\n  this.a8 = 1;\n  this.a9 = 1;\n  this.a10 = 1;\n  this.a11 = 1;\n  this.a12 = 1;\n  this.a13 = 1;\n  this.a14 = 1;\n  this.a15 = 1;\n  this.a16 = 1;\n  this.a17 = 1;\n  this.a18 = 1;\n  this.a19 = 1;\n};\nfunction B() {\n  A.call(this);\n  this.b = 1;\n};\n".as_ptr());
-        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"B".as_ptr());
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_PROMISE_BUILTIN_NO_INLINE_NEW_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassPromiseBuiltinNoInlineNewTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, c"Object.setPrototypeOf(B, A);\nfunction A() {\n  this.a0 = 0;\n  this.a1 = 1;\n  this.a2 = 1;\n  this.a3 = 1;\n  this.a4 = 1;\n  this.a5 = 1;\n  this.a6 = 1;\n  this.a7 = 1;\n  this.a8 = 1;\n  this.a9 = 1;\n  this.a10 = 1;\n  this.a11 = 1;\n  this.a12 = 1;\n  this.a13 = 1;\n  this.a14 = 1;\n  this.a15 = 1;\n  this.a16 = 1;\n  this.a17 = 1;\n  this.a18 = 1;\n  this.a19 = 1;\n};\nfunction B() {\n  A.call(this);\n  this.b = 1;\n};\n".as_ptr());
+        let func = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::get_global(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"B".as_ptr());
         // Zero instances have been created so far.
-        rt::check!(
-            !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!func->has_initial_map()"
-        );
+        check!(!JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"!func->has_initial_map()");
         let new_script =
             InObjectSlackTrackingTest::v8_compile(this as *mut InObjectSlackTrackingTest, c"new B()".as_ptr());
-        InObjectSlackTrackingTest::RunI_JSObject(this as *mut InObjectSlackTrackingTest, new_script);
-        rt::check!(
-            JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"func->has_initial_map()"
-        );
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
-            instance_types::JS_OBJECT_TYPE,
-            Map::instance_type(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
-        rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == initial_map->instance_type()");
+        InObjectSlackTrackingTest::run_i(this as *mut InObjectSlackTrackingTest, new_script);
+        check!(JSFunction::has_initial_map(func.arrow().arrow().arrow()), c"func->has_initial_map()");
+        let initial_map = DirectHandle::<Map>::with_object(JSFunction::initial_map(func.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let _cmp = cmp_eq_impl(instance_types::JS_OBJECT_TYPE, Map::instance_type(initial_map.arrow().arrow().arrow()));
+        rt::check!(_cmp, v8_fatal, c"JS_OBJECT_TYPE == initial_map->instance_type()");
         // One instance of a subclass created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 1,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 1,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 1 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
         // Create two instances in order to ensure that |obj|.o is a data field
         // in case of Function subclassing.
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+        let obj = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
             this as *mut InObjectSlackTrackingTest,
             new_script,
         ));
         // Two instances of a subclass created.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Map::kSlackTrackingCounterStart - 2,
-            Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Map::SLACK_TRACKING_COUNTER_START - 2,
+            Map::construction_counter(initial_map.arrow().arrow().arrow()),
+            c"Map::kSlackTrackingCounterStart - 2 == initial_map->construction_counter()"
         );
-        rt::check!(_cmp, V8_Fatal, c"Map::kSlackTrackingCounterStart - 2 == initial_map->construction_counter()");
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
+        check!(
+            InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
             c"IsObjectShrinkable(*obj)"
         );
         // Create several subclass instances to complete the tracking.
-        for _ in 2..Map::kGenerousAllocationCount {
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+        for _ in 2..Map::GENEROUS_ALLOCATION_COUNT {
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            let tmp = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InObjectSlackTrackingTest::RunI_JSObject(
+            let tmp = DirectHandle::<JSObject>::from_handle(InObjectSlackTrackingTest::run_i(
                 this as *mut InObjectSlackTrackingTest,
                 new_script,
             ));
-            let _cmp = CmpEQImpl_bool_bool(
-                Map::IsInobjectSlackTrackingInProgress(
-                    initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-                InObjectSlackTrackingTest::IsObjectShrinkable(
-                    this as *mut InObjectSlackTrackingTest,
-                    tmp.internal_op_deref_const_6bcd5(),
-                ),
+            check_eq_4!(
+                Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
+                InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, tmp.deref()),
+                c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)"
             );
-            rt::check!(_cmp, V8_Fatal, c"initial_map->IsInobjectSlackTrackingInProgress() == IsObjectShrinkable(*tmp)");
         }
-        rt::check!(
-            !Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !Map::is_inobject_slack_tracking_in_progress(initial_map.arrow().arrow().arrow()),
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            !InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
+        check!(
+            !InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
             c"!IsObjectShrinkable(*obj)"
         );
         // No slack left.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             21,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"21 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"21 == obj->map()->GetInObjectProperties()");
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
+        let _cmp = cmp_eq_impl(
             instance_types::JS_OBJECT_TYPE,
-            Map::instance_type(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::instance_type(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
-        rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == obj->map()->instance_type()");
+        rt::check!(_cmp, v8_fatal, c"JS_OBJECT_TYPE == obj->map()->instance_type()");
     }
 }
 
-pub static InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TRANSPILED_CLASS_HIERARCHY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_info_() {
-    *InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_subclass_transpiled_class_hierarchy_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TRANSPILED_CLASS_HIERARCHY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1444_41444);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SubclassTranspiledClassHierarchy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6876,161 +6356,142 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_T
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1157,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1157,
             ),
-            __Cr_unique_ptr_1444_41444::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test,
-                >::internal_new_18c7e());
+            UniquePtrInObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest>::new_in_object_slack_tracking_test_subclass_transpiled_class_hierarchy_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
+impl InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TRANSPILED_CLASS_HIERARCHY_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_SUBCLASS_TRANSPILED_CLASS_HIERARCHY_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_vtable {
-        destroy: InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test::dtor,
+    slots: InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTestVtable {
+        destroy: InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test::dtor(p0);
+            InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestSubclassTranspiledClassHierarchyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestRegress8853ClassConstructorTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl InObjectSlackTrackingTestRegress8853ClassConstructorTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // For classes without any this.prop assignments in their
         // constructors we start out with 10 inobject properties.
-        let mut obj = InObjectSlackTrackingTest::CompileRunI_JSObject(
+        let mut obj = InObjectSlackTrackingTest::compile_run_i(
             this as *mut InObjectSlackTrackingTest,
             c"new (class {});\n".as_ptr(),
         );
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow()
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(
+                HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
             ),
-            V8_Fatal,
             c"obj->map()->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
+        check!(
+            InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
             c"IsObjectShrinkable(*obj)"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             10,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"10 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"10 == obj->map()->GetInObjectProperties()");
         // For classes with N explicit this.prop assignments in their
         // constructors we start out with N+8 inobject properties.
-        obj = InObjectSlackTrackingTest::CompileRunI_JSObject(
+        obj = InObjectSlackTrackingTest::compile_run_i(
             this as *mut InObjectSlackTrackingTest,
             c"new (class {\n  constructor() {\n    this.x = 1;\n    this.y = 2;\n    this.z = 3;\n  }\n});\n".as_ptr(),
         );
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow()
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(
+                HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
             ),
-            V8_Fatal,
             c"obj->map()->IsInobjectSlackTrackingInProgress()"
         );
-        rt::check!(
-            InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
+        check!(
+            InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
             c"IsObjectShrinkable(*obj)"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             3 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"3 + 8 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"3 + 8 == obj->map()->GetInObjectProperties()");
     }
 }
 
-pub static InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info_() {
-    *InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_regress8853_class_constructor_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_CONSTRUCTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_12d7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestRegress8853ClassConstructorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress8853_ClassConstructor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7041,161 +6502,149 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1231,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1231,
             ),
-            unique_ptr_12d7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test,
-                >::internal_new_a041a());
+            UniquePtrInObjectSlackTrackingTestRegress8853ClassConstructorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestRegress8853ClassConstructorTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestRegress8853ClassConstructorTest>::new_in_object_slack_tracking_test_regress8853_class_constructor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test {
+impl InObjectSlackTrackingTestRegress8853ClassConstructorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_CONSTRUCTOR_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
-    pub base: InObjectSlackTrackingTest,
+pub struct InObjectSlackTrackingTestRegress8853ClassConstructorTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassConstructorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_vtable>,
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestRegress8853ClassConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_vtable {
-        destroy: InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test::dtor,
+    slots: InObjectSlackTrackingTestRegress8853ClassConstructorTestVtable {
+        destroy: InObjectSlackTrackingTestRegress8853ClassConstructorTest::destroy,
         delete: |p0| unsafe {
-            InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test::dtor(p0);
+            InObjectSlackTrackingTestRegress8853ClassConstructorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestRegress8853ClassConstructorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestRegress8853ClassHierarchyTest {
+    pub base: InObjectSlackTrackingTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl InObjectSlackTrackingTestRegress8853ClassHierarchyTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // For class hierarchies without any this.prop assignments in their
         // constructors we reserve 2 inobject properties per constructor plus
         // 8 inobject properties slack on top.
-        rt::local!(base, basic_string<i8>);
-        <basic_string<i8>>::ctor_0(base, c"(class {})".as_ptr(), rt::zeroed!(allocator<i8>));
-        let _base = rt::guard(base);
+        rt::object!(
+            basic_string<i8>,
+            base = <basic_string<i8>>::construct_with_s(c"(class {})".as_ptr(), rt::zeroed!(allocator<i8>))
+        );
         for i in 1..10i32 {
             let mut script = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"new ".as_ptr(), base);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut script,
-                    t_1.live(),
-                    c";\n".as_ptr(),
-                );
+                rt::temp!(t, basic_string<i8>);
+                add_str(t.p(), c"new ".as_ptr(), base);
+                add_move_str(&raw mut script, t.live(), c";\n".as_ptr());
             }
             let _script = rt::guard(&raw mut script);
-            let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(
+            let obj = InObjectSlackTrackingTest::compile_run_i(
                 this as *mut InObjectSlackTrackingTest,
-                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
+                <basic_string<i8>>::c_str(&raw const script),
             );
-            rt::check!(
-                Map::IsInobjectSlackTrackingInProgress(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow()
+            check!(
+                Map::is_inobject_slack_tracking_in_progress(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
                 ),
-                V8_Fatal,
                 c"obj->map()->IsInobjectSlackTrackingInProgress()"
             );
-            rt::check!(
-                InObjectSlackTrackingTest::IsObjectShrinkable(
-                    this as *mut InObjectSlackTrackingTest,
-                    obj.internal_op_deref_const_6bcd5()
-                ),
-                V8_Fatal,
+            check!(
+                InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
                 c"IsObjectShrinkable(*obj)"
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(
                 8 + 2 * i,
-                Map::GetInObjectProperties(
-                    HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
+                Map::get_in_object_properties(
+                    HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
                 ),
+                c"8 + 2 * i == obj->map()->GetInObjectProperties()"
             );
-            rt::check!(_cmp, V8_Fatal, c"8 + 2 * i == obj->map()->GetInObjectProperties()");
             {
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                add_move_str(
                     t_2.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"(class extends ".as_ptr(), base);
-                        t_3.live()
+                        add_str(t.p(), c"(class extends ".as_ptr(), base);
+                        t.live()
                     },
                     c" {})".as_ptr(),
                 );
-                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(base, t_2.live());
+                <basic_string<i8>>::assign_move(base, t_2.live());
             }
         }
     }
 }
 
-pub static InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_HIERARCHY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_() {
-    *InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_regress8853_class_hierarchy_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_HIERARCHY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c0aa_2c0aa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestRegress8853ClassHierarchyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress8853_ClassHierarchy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7206,159 +6655,138 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1254,
             ),
-            __Cr_unique_ptr_c0aa_2c0aa::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test,
-                >::internal_new_efcdc());
+            UniquePtrInObjectSlackTrackingTestRegress8853ClassHierarchyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestRegress8853ClassHierarchyTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestRegress8853ClassHierarchyTest>::new_in_object_slack_tracking_test_regress8853_class_hierarchy_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
+impl InObjectSlackTrackingTestRegress8853ClassHierarchyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_vtable {
-        destroy: InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_HIERARCHY_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        // For constructor functions without any this.prop assignments in
-        // them we start out with 10 inobject properties.
-        let mut obj = InObjectSlackTrackingTest::CompileRunI_JSObject(
-            this as *mut InObjectSlackTrackingTest,
-            c"new (function() {});\n".as_ptr(),
-        );
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow()
-            ),
-            V8_Fatal,
-            c"obj->map()->IsInobjectSlackTrackingInProgress()"
-        );
-        rt::check!(
-            InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            10,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"10 == obj->map()->GetInObjectProperties()");
-        // For constructor functions with N explicit this.prop assignments
-        // in them we start out with N+8 inobject properties.
-        obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (function() {\n  this.a = 1;\n  this.b = 2;\n  this.c = 3;\n  this.d = 3;\n  this.c = 3;\n  this.f = 3;\n});\n".as_ptr());
-        rt::check!(
-            Map::IsInobjectSlackTrackingInProgress(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow()
-            ),
-            V8_Fatal,
-            c"obj->map()->IsInobjectSlackTrackingInProgress()"
-        );
-        rt::check!(
-            InObjectSlackTrackingTest::IsObjectShrinkable(
-                this as *mut InObjectSlackTrackingTest,
-                obj.internal_op_deref_const_6bcd5()
-            ),
-            V8_Fatal,
-            c"IsObjectShrinkable(*obj)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            6 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"6 + 8 == obj->map()->GetInObjectProperties()");
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_info_: rt::Late<*mut TestInfo> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestRegress8853ClassHierarchyTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest),
+    pub setup:
+        unsafe fn(*mut InObjectSlackTrackingTestRegress8853ClassHierarchyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_CLASS_HIERARCHY_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestRegress8853ClassHierarchyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestRegress8853ClassHierarchyTestVtable {
+        destroy: InObjectSlackTrackingTestRegress8853ClassHierarchyTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestRegress8853ClassHierarchyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestRegress8853ClassHierarchyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestRegress8853FunctionConstructorTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestRegress8853FunctionConstructorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        // For constructor functions without any this.prop assignments in
+        // them we start out with 10 inobject properties.
+        let mut obj = InObjectSlackTrackingTest::compile_run_i(
+            this as *mut InObjectSlackTrackingTest,
+            c"new (function() {});\n".as_ptr(),
+        );
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(
+                HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
+            ),
+            c"obj->map()->IsInobjectSlackTrackingInProgress()"
+        );
+        check!(
+            InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
+            c"IsObjectShrinkable(*obj)"
+        );
+        check_eq!(
+            10,
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"10 == obj->map()->GetInObjectProperties()"
+        );
+        // For constructor functions with N explicit this.prop assignments
+        // in them we start out with N+8 inobject properties.
+        obj = InObjectSlackTrackingTest::compile_run_i(this as *mut InObjectSlackTrackingTest, c"new (function() {\n  this.a = 1;\n  this.b = 2;\n  this.c = 3;\n  this.d = 3;\n  this.c = 3;\n  this.f = 3;\n});\n".as_ptr());
+        check!(
+            Map::is_inobject_slack_tracking_in_progress(
+                HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()
+            ),
+            c"obj->map()->IsInobjectSlackTrackingInProgress()"
+        );
+        check!(
+            InObjectSlackTrackingTest::is_object_shrinkable(this as *mut InObjectSlackTrackingTest, obj.deref()),
+            c"IsObjectShrinkable(*obj)"
+        );
+        check_eq!(
+            6 + 8,
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"6 + 8 == obj->map()->GetInObjectProperties()"
+        );
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_FUNCTION_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_info_() {
-    *InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_regress8853_function_constructor_test_test_info() {
+    *IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_FUNCTION_CONSTRUCTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e507);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestRegress8853FunctionConstructorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress8853_FunctionConstructor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7369,112 +6797,112 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Te
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1269,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1269,
             ),
-            unique_ptr_e507::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test,
-                >::internal_new_49e0b());
+            UniquePtrInObjectSlackTrackingTestRegress8853FunctionConstructorTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<InObjectSlackTrackingTestRegress8853FunctionConstructorTest>,
+                >(TestFactoryImplVtable::<
+                    InObjectSlackTrackingTestRegress8853FunctionConstructorTest,
+                >::new_in_object_slack_tracking_test_regress8853_function_constructor_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test {
+impl InObjectSlackTrackingTestRegress8853FunctionConstructorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_vtable {
-        destroy: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_VTABLE.0.0.slots
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_FUNCTION_CONSTRUCTOR_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n});\n".as_ptr());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            11 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"11 + 8 == obj->map()->GetInObjectProperties()");
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestRegress8853FunctionConstructorTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestRegress8853FunctionConstructorTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_test_info_() {
-    *InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_REGRESS8853_FUNCTION_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<InObjectSlackTrackingTestRegress8853FunctionConstructorTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InObjectSlackTrackingTestRegress8853FunctionConstructorTestVtable {
+        destroy: InObjectSlackTrackingTestRegress8853FunctionConstructorTest::destroy,
+        delete: |p0| unsafe {
+            InObjectSlackTrackingTestRegress8853FunctionConstructorTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InObjectSlackTrackingTestRegress8853FunctionConstructorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let obj = InObjectSlackTrackingTest::compile_run_i(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n});\n".as_ptr());
+        check_eq!(
+            11 + 8,
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"11 + 8 == obj->map()->GetInObjectProperties()"
+        );
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_LAZY_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_instance_fields_are_properties_default_constructor_lazy_test_test_info()
+ {
+    *IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_LAZY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ae31);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstanceFieldsArePropertiesDefaultConstructorLazy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7485,114 +6913,118 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefault
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1294,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1294,
             ),
-            unique_ptr_ae31::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test,
-                >::internal_new_0784c());
+            UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<
+                        InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest,
+                    >,
+                >(
+                    TestFactoryImplVtable::<
+                        InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest,
+                    >::new_in_object_slack_tracking_test_instance_fields_are_properties_default_constructor_lazy_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test {
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test {
-    pub base: InObjectSlackTrackingTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_vtable {
-        destroy: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
         *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_VTABLE
+            &raw const IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_LAZY_TEST_VTABLE
                 .0
                 .0
                 .slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n  constructor() {\n    this.x11 = null;\n    this.x12 = null;\n    this.x12 = null;\n    this.x14 = null;\n    this.x15 = null;\n    this.x16 = null;\n    this.x17 = null;\n    this.x18 = null;\n    this.x19 = null;\n    this.x20 = null;\n  }\n});\n".as_ptr());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            21 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"21 + 8 == obj->map()->GetInObjectProperties()");
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
     }
 }
 
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_test_info_() {
-    *InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_LAZY_TEST_VTABLE:
+    rt::Const<(rt::VTable<InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTestVtable {
+            destroy: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest::destroy,
+            delete: |p0| unsafe {
+                InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorLazyTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest {
+    pub base: InObjectSlackTrackingTest,
+}
+
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let obj = InObjectSlackTrackingTest::compile_run_i(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n  constructor() {\n    this.x11 = null;\n    this.x12 = null;\n    this.x12 = null;\n    this.x14 = null;\n    this.x15 = null;\n    this.x16 = null;\n    this.x17 = null;\n    this.x18 = null;\n    this.x19 = null;\n    this.x20 = null;\n  }\n});\n".as_ptr());
+        check_eq!(
+            21 + 8,
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"21 + 8 == obj->map()->GetInObjectProperties()"
+        );
+    }
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_LAZY_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_in_object_slack_tracking_test_instance_fields_are_properties_fields_and_constructor_lazy_test_test_info()
+ {
+    *IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_LAZY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0d92);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstanceFieldsArePropertiesFieldsAndConstructorLazy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7603,117 +7035,106 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsA
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1313,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1313,
             ),
-            unique_ptr_0d92::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test,
-                >::internal_new_fcbbf());
+            UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest>::new_in_object_slack_tracking_test_instance_fields_are_properties_fields_and_constructor_lazy_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test {
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) = &raw const IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_LAZY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test {
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_LAZY_TEST_VTABLE:
+    rt::Const<(rt::VTable<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTestVtable {
+            destroy: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest::destroy,
+            delete: |p0| unsafe {
+                InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorLazyTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest {
     pub base: InObjectSlackTrackingTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_vtable {
-        destroy: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_lazy, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_lazy, &raw mut (*v8_flags.p()).lazy, false);
-        let _no_lazy = rt::guard(no_lazy);
-        let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n});\n".as_ptr());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_lazy = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).lazy, false));
+        let obj = InObjectSlackTrackingTest::compile_run_i(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n});\n".as_ptr());
+        check_eq!(
             11 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"11 + 8 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"11 + 8 == obj->map()->GetInObjectProperties()");
     }
 }
 
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_EAGER_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_test_info_() {
-    *InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_instance_fields_are_properties_default_constructor_eager_test_test_info()
+ {
+    *IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_EAGER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4f37);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstanceFieldsArePropertiesDefaultConstructorEager".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7724,117 +7145,115 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefault
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1344,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1344,
             ),
-            unique_ptr_4f37::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test>,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test,
-                >::internal_new_36209());
+            UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<
+                        InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest,
+                    >,
+                >(
+                    TestFactoryImplVtable::<
+                        InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest,
+                    >::new_in_object_slack_tracking_test_instance_fields_are_properties_default_constructor_eager_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test {
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) = &raw const IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_EAGER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test {
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_DEFAULT_CONSTRUCTOR_EAGER_TEST_VTABLE:
+    rt::Const<(rt::VTable<InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTestVtable {
+            destroy: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest::destroy,
+            delete: |p0| unsafe {
+                InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: InObjectSlackTrackingTestInstanceFieldsArePropertiesDefaultConstructorEagerTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest {
     pub base: InObjectSlackTrackingTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_vtable {
-    pub destroy: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test),
-    pub delete: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test),
-    pub SetUp: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test),
-    pub TearDown: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test),
-    pub TestBody: unsafe fn(*mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test),
-    pub Setup: unsafe fn(
-        *mut InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_VTABLE: rt::Const<(
-    rt::VTable<InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_vtable {
-        destroy: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test::dtor,
-        delete: |p0| unsafe {
-            InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InObjectSlackTrackingTest::ctor(this as *mut InObjectSlackTrackingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(no_lazy, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_lazy, &raw mut (*v8_flags.p()).lazy, false);
-        let _no_lazy = rt::guard(no_lazy);
-        let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n  constructor() {\n    this.x11 = null;\n    this.x12 = null;\n    this.x12 = null;\n    this.x14 = null;\n    this.x15 = null;\n    this.x16 = null;\n    this.x17 = null;\n    this.x18 = null;\n    this.x19 = null;\n    this.x20 = null;\n  }\n});\n".as_ptr());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(no_lazy = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).lazy, false));
+        let obj = InObjectSlackTrackingTest::compile_run_i(this as *mut InObjectSlackTrackingTest, c"new (class {\n  x00 = null;\n  x01 = null;\n  x02 = null;\n  x03 = null;\n  x04 = null;\n  x05 = null;\n  x06 = null;\n  x07 = null;\n  x08 = null;\n  x09 = null;\n  x10 = null;\n  constructor() {\n    this.x11 = null;\n    this.x12 = null;\n    this.x12 = null;\n    this.x14 = null;\n    this.x15 = null;\n    this.x16 = null;\n    this.x17 = null;\n    this.x18 = null;\n    this.x19 = null;\n    this.x20 = null;\n  }\n});\n".as_ptr());
+        check_eq!(
             21 + 8,
-            Map::GetInObjectProperties(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
+            Map::get_in_object_properties(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"21 + 8 == obj->map()->GetInObjectProperties()"
         );
-        rt::check!(_cmp, V8_Fatal, c"21 + 8 == obj->map()->GetInObjectProperties()");
     }
 }
 
-pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_EAGER_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_test_info_() {
-    *InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_in_object_slack_tracking_test_instance_fields_are_properties_fields_and_constructor_eager_test_test_info()
+ {
+    *IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_EAGER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f358);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstanceFieldsArePropertiesFieldsAndConstructorEager".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7845,30 +7264,63 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsA
                 );
                 t_2.live()
             },
-            GetTypeId_InObjectSlackTrackingTest(),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_in_object_slack_tracking_test(),
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1365,
             ),
-            SuiteApiResolver::<InObjectSlackTrackingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<InObjectSlackTrackingTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                 1365,
             ),
-            unique_ptr_f358::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<
-                        InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test,
-                    >,
-                >(TestFactoryImpl::<
-                    InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test,
-                >::internal_new_9ea57());
+            UniquePtrInObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest>>(TestFactoryImplVtable::<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest>::new_in_object_slack_tracking_test_instance_fields_are_properties_fields_and_constructor_eager_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test {
+impl InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InObjectSlackTrackingTest::dtor(this as *mut InObjectSlackTrackingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InObjectSlackTrackingTest::construct(this as *mut InObjectSlackTrackingTest);
+        *(this as *mut *const rt::Table) = &raw const IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_EAGER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        InObjectSlackTrackingTest::destroy(this as *mut InObjectSlackTrackingTest);
+    }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTestVtable {
+    pub destroy: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest),
+    pub delete: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest),
+    pub set_up: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest),
+    pub tear_down: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest),
+    pub test_body: unsafe fn(*mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest),
+    pub setup: unsafe fn(
+        *mut InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IN_OBJECT_SLACK_TRACKING_TEST_INSTANCE_FIELDS_ARE_PROPERTIES_FIELDS_AND_CONSTRUCTOR_EAGER_TEST_VTABLE:
+    rt::Const<(rt::VTable<InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTestVtable {
+            destroy: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest::destroy,
+            delete: |p0| unsafe {
+                InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: InObjectSlackTrackingTestInstanceFieldsArePropertiesFieldsAndConstructorEagerTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

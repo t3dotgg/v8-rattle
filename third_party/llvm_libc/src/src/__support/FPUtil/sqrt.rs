@@ -9,4 +9,4 @@
 // From third_party/llvm-libc/src/src/__support/FPUtil/sqrt.h
 
 #[inline]
-pub unsafe fn sqrt_f64_f64(x: f64) -> f64 { rt::math::sqrt(x) }
+pub unsafe fn sqrt(x: f64) -> f64 { rt::math::sqrt(x) }

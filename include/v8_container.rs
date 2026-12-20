@@ -14,16 +14,28 @@ pub struct Array {
     pub _empty: u8,
 }
 
-impl Array {
-    #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallbackResult {
+    Exception,
+    Break,
+    Continue,
 }
 
-pub type Array_CallbackResult = i32;
-pub mod array_callback_result {
-    pub const kException: i32 = 0;
-    pub const kBreak: i32 = 1;
-    pub const kContinue: i32 = 2;
+impl Array {
+    #[inline(always)]
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+}
+
+impl CallbackResult {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn callback_result(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// *
@@ -36,7 +48,7 @@ pub struct Map {
 
 impl Map {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
 /// *
@@ -49,5 +61,5 @@ pub struct Set {
 
 impl Set {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }

@@ -4,42 +4,11 @@
 //
 // From src/objects/tagged-value-inl.h, src/objects/tagged-value.h
 
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object};
+use crate::src::objects::tagged::{TaggedMaybeObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-
-impl StrongTaggedValue {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline]
-    pub unsafe fn new_Tagged_Object(o: Tagged_Object) -> Self {
-        Self {
-            base: TaggedImpl::<1, u32>::new_T(V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(o.base.ptr())),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ToObject(isolate: *mut Isolate, object: Self) -> Tagged_Object {
-        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
-            object.base.ptr(),
-        ))
-    }
-}
-
-impl TaggedValue {
-    #[inline]
-    pub unsafe fn new_Tagged_MaybeObject(o: Tagged_MaybeObject) -> Self {
-        Self { base: TaggedImpl::<0, u32>::new_T(V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(o.base.ptr())) }
-    }
-
-    #[inline]
-    pub unsafe fn ToMaybeObject(isolate: *mut Isolate, object: Self) -> Tagged_MaybeObject {
-        Tagged_MaybeObject::internal_new_usize_ac83d(
-            V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(object.base.ptr()),
-        )
-    }
-}
 
 /// Almost same as Object but this one deals with in-heap and potentially
 /// compressed representation of Objects and provide only limited functionality
@@ -47,12 +16,12 @@ impl TaggedValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongTaggedValue {
-    pub base: TaggedImpl<1, u32>,
+    pub base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, u32>,
 }
 
 impl StrongTaggedValue {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl::<1, u32>::internal_new_bac49() } }
+    pub unsafe fn new() -> Self { Self { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, u32>::new() } }
 }
 
 /// Almost same as Tagged<MaybeObject> but this one deals with in-heap and
@@ -61,10 +30,46 @@ impl StrongTaggedValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedValue {
-    pub base: TaggedImpl<0, u32>,
+    pub base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
 }
 
 impl TaggedValue {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl::<0, u32>::internal_new_bac49() } }
+    pub unsafe fn new() -> Self { Self { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new() } }
+}
+
+impl StrongTaggedValue {
+    // Include the non-inl header before the rest of the headers.
+
+    #[inline]
+    pub unsafe fn with_o(o: TaggedObject) -> Self {
+        Self {
+            base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, u32>::with_ptr(
+                V8HeapCompressionSchemeImpl::<MainCage>::compress_object(o.base.ptr()),
+            ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn to_object(isolate: *mut Isolate, object: Self) -> TaggedObject {
+        TaggedObject::with_o(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object.base.ptr()))
+    }
+}
+
+impl TaggedValue {
+    #[inline]
+    pub unsafe fn with_o(o: TaggedMaybeObject) -> Self {
+        Self {
+            base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::with_ptr(V8HeapCompressionSchemeImpl::<
+                MainCage,
+            >::compress_any(
+                o.base.ptr()
+            )),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn to_maybe_object(isolate: *mut Isolate, object: Self) -> TaggedMaybeObject {
+        TaggedMaybeObject::with_ptr(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object.base.ptr()))
+    }
 }

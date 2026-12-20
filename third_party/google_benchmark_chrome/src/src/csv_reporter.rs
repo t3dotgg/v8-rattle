@@ -14,45 +14,43 @@
 //
 // From third_party/google_benchmark_chrome/src/src/csv_reporter.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_f38d, __tree_const_iterator_string_3d7e,
-    __tree_node_string_void_ptr,
-};
-use crate::lib::__utility::pair::pair_const_string_Counter;
-use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_Run, vector_const_i8_ptr};
+use crate::lib::tree;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::boolalpha;
-use crate::lib::map::{UserCounters, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator};
-use crate::lib::set::set_string;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
-use crate::opaque::__value_type_string_Counter;
-use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_3759;
-use crate::test_::benchmarks::cpp::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8;
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::map::{MapCounter, __map_const_iterator, eq_tree_const_iterator, ne_tree_const_iterator};
+use crate::lib::memory::{UniquePtrStringTreeNode, allocator};
+use crate::lib::ostream::{basic_ostream, print_i8, print_str, print_string};
+use crate::lib::set::SetStringString;
+use crate::lib::string::{basic_string, eq_str};
+use crate::lib::tree::{
+    TreeConstIteratorStringBasicString, TreeConstIteratorStringValueTypeCounter, TreeNodeI8CharTraitsString,
+    __tree_node,
+};
+use crate::lib::utility::PairStringBasicStringConstCounter;
+use crate::lib::vector::{VectorBenchmarkInstance, VectorBenchmarkReporterRun, VectorStrAllocator};
+use crate::opaque::ValueTypeCounter;
+use crate::src::copies::lib::string::add_string_move;
+use crate::test_::benchmarks::cpp::copies::lib::string::add;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
-    BenchmarkName, BenchmarkReporter, BenchmarkReporter_Context, BenchmarkReporter_Run, CSVReporter, GetTimeUnitString,
+    BenchmarkName, BenchmarkReporter, BenchmarkReporterContext, BenchmarkReporterRun, CSVReporter, RunType,
+    get_time_unit_string,
 };
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
-    SkippedWithError, kPercentage, kTime,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{Skipped, StatisticUnit};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
-use crate::third_party::google_benchmark_chrome::src::src::complexity::GetBigOString;
-use crate::third_party::google_benchmark_chrome::src::src::log::{GetNullLogInstance, op_shl, op_shl_string};
+use crate::third_party::google_benchmark_chrome::src::src::complexity::get_big_o_string;
+use crate::third_party::google_benchmark_chrome::src::src::log::{get_null_log_instance, shl_i8_array, shl_string};
 
 // File format reference: http://edoceo.com/utilitas/csv-file-format.
 
-pub static elements: rt::Late<vector_const_i8_ptr> = rt::Late::zeroed();
+pub static ELEMENTS: rt::Late<VectorStrAllocator> = rt::Late::zeroed();
 
 pub unsafe fn start_elements() {
-    vector_const_i8_ptr::__Cr_ctor_T_494ed(
-        elements.start(),
+    VectorStrAllocator::construct_from_initializer_list(
+        ELEMENTS.start(),
         initializer_list::<*const i8> {
-            __begin_: &[
+            __begin: &[
                 c"name".as_ptr(),
                 c"iterations".as_ptr(),
                 c"real_time".as_ptr(),
@@ -64,143 +62,127 @@ pub unsafe fn start_elements() {
                 c"error_occurred".as_ptr(),
                 c"error_message".as_ptr(),
             ] as *const [*const i8; 10] as *const *const i8,
-            __size_: 10,
+            __size: 10,
         },
     );
-    rt::at_exit!(elements.start());
+    rt::at_exit!(ELEMENTS.start());
 }
 
-pub unsafe fn CsvEscape(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
-    rt::local!(tmp, basic_string<i8>);
-    <basic_string<i8>>::ctor(tmp);
-    let _tmp = rt::guard(tmp);
-    <basic_string<i8>>::__Cr_reserve_usize_7eeac(tmp, <basic_string<i8>>::__Cr_size_const_a6eef(s).wrapping_add(2));
-    for c in
-        rt::values(<basic_string<i8>>::__Cr_begin_const_a7072(s).__i_, <basic_string<i8>>::__Cr_end_const_83253(s).__i_)
-    {
+pub unsafe fn csv_escape(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
+    rt::object!(basic_string<i8>, tmp = <basic_string<i8>>::construct());
+    <basic_string<i8>>::reserve(tmp, <basic_string<i8>>::size(s).wrapping_add(2));
+    for c in rt::values(<basic_string<i8>>::begin_const(s).__i, <basic_string<i8>>::end_const(s).__i) {
         match c as u8 {
             b'"' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(tmp, c"\"\"".as_ptr());
+                <basic_string<i8>>::add_assign_2(tmp, c"\"\"".as_ptr());
             }
             _ => {
-                <basic_string<i8>>::op_add_assign(tmp, c);
+                <basic_string<i8>>::add_assign_i8(tmp, c);
             }
         }
     }
     {
-        rt::temp!(t_1, basic_string<i8>);
-        op_add_i8_char_traits_i8_allocator_i8(t_1.p(), b'"' as i8, tmp);
-        op_add_i8_char_traits_i8_allocator_i8_3759(ret, t_1.live(), b'"' as i8);
+        rt::temp!(t, basic_string<i8>);
+        add(t.p(), b'"' as i8, tmp);
+        add_string_move(ret, t.live(), b'"' as i8);
     }
 }
 
 impl CSVReporter {
-    pub unsafe fn ReportContext(this: *mut Self, context: *const BenchmarkReporter_Context) -> bool {
-        BenchmarkReporter::PrintBasicContext(
-            BenchmarkReporter::GetErrorStream(this as *const BenchmarkReporter),
+    pub unsafe fn report_context(this: *mut Self, context: *const BenchmarkReporterContext) -> bool {
+        BenchmarkReporter::print_basic_context(
+            BenchmarkReporter::get_error_stream(this as *const BenchmarkReporter),
             context,
         );
         true
     }
 
-    pub unsafe fn ReportRuns(this: *mut Self, reports: *const vector_Run) {
-        let Out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
-        if !(*this).printed_header_ {
+    pub unsafe fn report_runs(this: *mut Self, reports: *const VectorBenchmarkReporterRun) {
+        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
+        if !(*this).printed_header {
             // save the names of all the user counters
-            for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-                let mut begin_2 = UserCounters::begin_const::<
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(&raw const (*run).counters);
-                let end_2 = UserCounters::end_const::<
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(&raw const (*run).counters);
-                while __Cr_op_ne_T_T_02a41::<
+            for run in rt::each(
+                VectorBenchmarkReporterRun::begin_const(reports).__i,
+                VectorBenchmarkReporterRun::end_const(reports).__i,
+            ) {
+                let mut begin = MapCounter::begin_const(&raw const (*run).counters);
+                let end = MapCounter::end_const(&raw const (*run).counters);
+                while ne_tree_const_iterator::<
                     basic_string<i8>,
                     Counter,
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(begin_2, end_2)
+                    __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
+                >(begin, end)
                 {
                     'next: {
-                        let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(
-                            &raw const begin_2,
-                        );
-                        if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
-                            || op_eq_i8_char_traits_i8_allocator_i8(
-                                &raw const (*cnt).first,
-                                c"items_per_second".as_ptr(),
-                            )
+                        let cnt =
+                            __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin);
+                        if eq_str(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
+                            || eq_str(&raw const (*cnt).first, c"items_per_second".as_ptr())
                         {
                             break 'next;
                         }
-                        set_string::__Cr_insert_string_ref_b454c(
-                            &raw mut (*this).user_counter_names_,
-                            &raw const (*cnt).first,
-                        );
+                        SetStringString::insert::<
+                            TreeNodeI8CharTraitsString,
+                            basic_string<i8>,
+                            (),
+                            UniquePtrStringTreeNode,
+                        >(&raw mut (*this).user_counter_names, &raw const (*cnt).first);
                     }
-                    __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_2);
+                    __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin);
                 }
             }
             // print the header
-            let mut B = vector_const_i8_ptr::begin_const(elements.p());
-            while !__Cr_op_eq_T_T_1f82b::<*const i8>(B, vector_const_i8_ptr::end_const(elements.p())) {
-                op_shl_char_traits_i8_i8_ptr(
-                    Out,
-                    *__wrap_iter::<*const *const i8>::__Cr_op_post_inc_i32_051b7(&raw mut B, 0).op_deref(),
-                );
-                if !__Cr_op_eq_T_T_1f82b::<*const i8>(B, vector_const_i8_ptr::end_const(elements.p())) {
-                    op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
+            let mut b = VectorStrAllocator::begin_const(ELEMENTS.p());
+            while !eq_wrap_iter_wrap_iter::<*const i8>(b, VectorStrAllocator::end_const(ELEMENTS.p())) {
+                print_str(out, *__wrap_iter::<*const *const i8>::post_inc(&raw mut b, 0).deref());
+                if !eq_wrap_iter_wrap_iter::<*const i8>(b, VectorStrAllocator::end_const(ELEMENTS.p())) {
+                    print_str(out, c",".as_ptr());
                 }
             }
-            let mut B =
-                set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(&raw mut (*this).user_counter_names_);
-            while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
-                B,
-                set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(&raw mut (*this).user_counter_names_),
+            let mut b = SetStringString::begin(&raw mut (*this).user_counter_names);
+            while tree::ne_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(
+                b,
+                SetStringString::end(&raw mut (*this).user_counter_names),
             ) {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(Out, c",\"".as_ptr()),
-                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(
-                            &__tree_const_iterator_string_3d7e::op_post_inc(&raw mut B, 0),
+                print_str(
+                    print_string(
+                        print_str(out, c",\"".as_ptr()),
+                        TreeConstIteratorStringBasicString::deref::<basic_string<i8>>(
+                            &TreeConstIteratorStringBasicString::post_inc(&raw mut b, 0),
                         ),
                     ),
                     c"\"".as_ptr(),
                 );
             }
-            op_shl_char_traits_i8_i8_ptr(Out, c"\n".as_ptr());
-            (*this).printed_header_ = true;
+            print_str(out, c"\n".as_ptr());
+            (*this).printed_header = true;
         } else {
             // check that all the current counters are saved in the name set
-            for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-                let mut begin_4 = UserCounters::begin_const::<
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(&raw const (*run).counters);
-                let end_4 = UserCounters::end_const::<
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(&raw const (*run).counters);
-                while __Cr_op_ne_T_T_02a41::<
+            for run in rt::each(
+                VectorBenchmarkReporterRun::begin_const(reports).__i,
+                VectorBenchmarkReporterRun::end_const(reports).__i,
+            ) {
+                let mut begin = MapCounter::begin_const(&raw const (*run).counters);
+                let end = MapCounter::end_const(&raw const (*run).counters);
+                while ne_tree_const_iterator::<
                     basic_string<i8>,
                     Counter,
-                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-                >(begin_4, end_4)
+                    __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
+                >(begin, end)
                 {
                     'next: {
-                        let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(
-                            &raw const begin_4,
-                        );
-                        if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
-                            || op_eq_i8_char_traits_i8_allocator_i8(
-                                &raw const (*cnt).first,
-                                c"items_per_second".as_ptr(),
-                            )
+                        let cnt =
+                            __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin);
+                        if eq_str(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
+                            || eq_str(&raw const (*cnt).first, c"items_per_second".as_ptr())
                         {
                             break 'next;
                         }
-                        op_shl::<51>(
-                            op_shl_string(
-                                op_shl::<16>(
-                                    op_shl::<43>(
-                                        GetNullLogInstance(),
+                        shl_i8_array::<51>(
+                            shl_string(
+                                shl_i8_array::<16>(
+                                    shl_i8_array::<43>(
+                                        get_null_log_instance(),
                                         rt::literal(b"All counters must be present in each run. \0"),
                                     ),
                                     rt::literal(b"Counter named \"\0"),
@@ -210,182 +192,164 @@ impl CSVReporter {
                             rt::literal(b"\" was not in a run after being added to the header\0"),
                         );
                     }
-                    __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_4);
+                    __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin);
                 }
             }
         }
         // print results for each run
-        for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-            Self::PrintRunData(this, run);
+        for run in rt::each(
+            VectorBenchmarkReporterRun::begin_const(reports).__i,
+            VectorBenchmarkReporterRun::end_const(reports).__i,
+        ) {
+            Self::print_run_data(this, run);
         }
     }
 
-    pub unsafe fn PrintRunData(this: *mut Self, run: *const BenchmarkReporter_Run) {
-        let Out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
+    pub unsafe fn print_run_data(this: *mut Self, run: *const BenchmarkReporterRun) {
+        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
         {
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            CsvEscape(t_1.p(), {
-                BenchmarkReporter_Run::benchmark_name(t_2.p(), run);
-                t_2.live()
+            csv_escape(t_2.p(), {
+                BenchmarkReporterRun::benchmark_name(t.p(), run);
+                t.live()
             });
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c",".as_ptr());
+            print_str(print_string(out, t_2.live()), c",".as_ptr());
         }
-        if (*run).skipped != 0 {
+        if !matches!((*run).skipped, Skipped::NotSkipped) {
             {
-                rt::temp!(t_3, basic_string<i8>);
-                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
-                    t_3.p(),
-                    vector_const_i8_ptr::size(elements.p()).wrapping_sub(3),
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_n(
+                    t.p(),
+                    VectorStrAllocator::size(ELEMENTS.p()).wrapping_sub(3),
                     b',' as i8,
                     rt::zeroed!(allocator<i8>),
                 );
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_3.live());
+                print_string(out, t.live());
             }
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_bool(
-                    ostream::__Cr_op_shl_fn_912af(Out, Some(boolalpha)),
-                    SkippedWithError == (*run).skipped,
+            print_str(
+                basic_ostream::shl_bool(
+                    basic_ostream::shl_2(out, Some(boolalpha)),
+                    matches!((*run).skipped, Skipped::SkippedWithError),
                 ),
                 c",".as_ptr(),
             );
             {
-                rt::temp!(t_4, basic_string<i8>);
-                CsvEscape(t_4.p(), &raw const (*run).skip_message);
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_4.live()), c"\n".as_ptr());
+                rt::temp!(t, basic_string<i8>);
+                csv_escape(t.p(), &raw const (*run).skip_message);
+                print_str(print_string(out, t.live()), c"\n".as_ptr());
             }
             return;
         }
         // Do not print iteration on bigO and RMS report
         if !(*run).report_big_o && !(*run).report_rms {
-            ostream::op_shl_isize(Out, (*run).iterations);
+            basic_ostream::shl_isize(out, (*run).iterations);
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
-        if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate || (*run).aggregate_unit == kTime {
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_f64(Out, BenchmarkReporter_Run::GetAdjustedRealTime(run)),
-                c",".as_ptr(),
-            );
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_f64(Out, BenchmarkReporter_Run::GetAdjustedCPUTime(run)),
-                c",".as_ptr(),
-            );
+        print_str(out, c",".as_ptr());
+        if !matches!((*run).run_type, RunType::RT_Aggregate) || matches!((*run).aggregate_unit, StatisticUnit::Time) {
+            print_str(basic_ostream::shl_f64(out, BenchmarkReporterRun::get_adjusted_real_time(run)), c",".as_ptr());
+            print_str(basic_ostream::shl_f64(out, BenchmarkReporterRun::get_adjusted_cpu_time(run)), c",".as_ptr());
         } else {
-            op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(Out, (*run).real_accumulated_time), c",".as_ptr());
-            op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(Out, (*run).cpu_accumulated_time), c",".as_ptr());
+            print_str(basic_ostream::shl_f64(out, (*run).real_accumulated_time), c",".as_ptr());
+            print_str(basic_ostream::shl_f64(out, (*run).cpu_accumulated_time), c",".as_ptr());
         }
         // Do not print timeLabel on bigO and RMS report
         if (*run).report_big_o {
             {
-                rt::temp!(t_5, basic_string<i8>);
-                GetBigOString(t_5.p(), (*run).complexity);
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_5.live());
+                rt::temp!(t, basic_string<i8>);
+                get_big_o_string(t.p(), (*run).complexity);
+                print_string(out, t.live());
             }
-        } else if !(*run).report_rms && (*run).aggregate_unit != kPercentage {
-            op_shl_char_traits_i8_i8_ptr(Out, GetTimeUnitString((*run).time_unit));
+        } else if !(*run).report_rms && !matches!((*run).aggregate_unit, StatisticUnit::Percentage) {
+            print_str(out, get_time_unit_string((*run).time_unit));
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
-        if __Cr_op_ne_T_T_02a41::<
+        print_str(out, c",".as_ptr());
+        if ne_tree_const_iterator::<
             basic_string<i8>,
             Counter,
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
         >(
-            UserCounters::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_0d122(
-                &raw const (*run).counters,
-                rt::literal(b"bytes_per_second\0"),
-            ),
-            UserCounters::end_const::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(
-                &raw const (*run).counters,
-            ),
+            MapCounter::find_const_less::<[i8; 17]>(&raw const (*run).counters, rt::literal(b"bytes_per_second\0")),
+            MapCounter::end_const(&raw const (*run).counters),
         ) {
-            ostream::op_shl_f64(
-                Out,
-                *Counter::to_f64_ref_const(UserCounters::__Cr_at_i8_array_ref_const_1162_4b537::<17>(
+            basic_ostream::shl_f64(
+                out,
+                *Counter::to_f64(MapCounter::at_i8::<17>(
                     &raw const (*run).counters,
                     rt::literal(b"bytes_per_second\0"),
                 )),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
-        if __Cr_op_ne_T_T_02a41::<
+        print_str(out, c",".as_ptr());
+        if ne_tree_const_iterator::<
             basic_string<i8>,
             Counter,
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
         >(
-            UserCounters::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_0d122(
-                &raw const (*run).counters,
-                rt::literal(b"items_per_second\0"),
-            ),
-            UserCounters::end_const::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(
-                &raw const (*run).counters,
-            ),
+            MapCounter::find_const_less::<[i8; 17]>(&raw const (*run).counters, rt::literal(b"items_per_second\0")),
+            MapCounter::end_const(&raw const (*run).counters),
         ) {
-            ostream::op_shl_f64(
-                Out,
-                *Counter::to_f64_ref_const(UserCounters::__Cr_at_i8_array_ref_const_1162_4b537::<17>(
+            basic_ostream::shl_f64(
+                out,
+                *Counter::to_f64(MapCounter::at_i8::<17>(
                     &raw const (*run).counters,
                     rt::literal(b"items_per_second\0"),
                 )),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
-        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*run).report_label) {
+        print_str(out, c",".as_ptr());
+        if !<basic_string<i8>>::empty(&raw const (*run).report_label) {
             {
-                rt::temp!(t_6, basic_string<i8>);
-                CsvEscape(t_6.p(), &raw const (*run).report_label);
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_6.live());
+                rt::temp!(t, basic_string<i8>);
+                csv_escape(t.p(), &raw const (*run).report_label);
+                print_string(out, t.live());
             }
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",,".as_ptr()); // for error_occurred and error_message
+        print_str(out, c",,".as_ptr()); // for error_occurred and error_message
         // Print user counters
-        let mut begin_1 =
-            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(&raw mut (*this).user_counter_names_);
-        let end_1 = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(&raw mut (*this).user_counter_names_);
-        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
-            let ucn = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-            let it = UserCounters::__Cr_find_string_ref_const_053df(&raw const (*run).counters, ucn);
-            if __Cr_op_eq_T_T_70eaf::<
+        let mut begin = SetStringString::begin(&raw mut (*this).user_counter_names);
+        let end = SetStringString::end(&raw mut (*this).user_counter_names);
+        while tree::ne_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(begin, end) {
+            let ucn = TreeConstIteratorStringBasicString::deref::<basic_string<i8>>(&raw const begin);
+            let it = MapCounter::find_const(&raw const (*run).counters, ucn);
+            if eq_tree_const_iterator::<
                 basic_string<i8>,
                 Counter,
-                __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-            >(
-                it,
-                UserCounters::end_const::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(
-                    &raw const (*run).counters,
-                ),
-            ) {
-                op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
+                __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
+            >(it, MapCounter::end_const(&raw const (*run).counters))
+            {
+                print_str(out, c",".as_ptr());
             } else {
-                ostream::op_shl_f64(
-                    op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr()),
-                    *Counter::to_f64_ref_const(
-                        &raw const (*__map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_arrow_const_d574b(
+                basic_ostream::shl_f64(
+                    print_str(out, c",".as_ptr()),
+                    *Counter::to_f64(
+                        &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::arrow(
                             &raw const it,
                         ))
                         .second,
                     ),
                 );
             }
-            __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_1);
+            TreeConstIteratorStringBasicString::inc(&raw mut begin);
         }
-        op_shl_char_traits_i8(Out, b'\n' as i8);
+        print_i8(out, b'\n' as i8);
     }
 
-    pub unsafe fn List(this: *mut Self, benchmarks: *const vector_BenchmarkInstance) {
-        let out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
-        op_shl_char_traits_i8_i8_ptr(out, c"name\n".as_ptr());
+    pub unsafe fn list(this: *mut Self, benchmarks: *const VectorBenchmarkInstance) {
+        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
+        print_str(out, c"name\n".as_ptr());
         for benchmark in rt::each(
-            vector_BenchmarkInstance::begin_const(benchmarks).__i_,
-            vector_BenchmarkInstance::end_const(benchmarks).__i_,
+            VectorBenchmarkInstance::begin_const(benchmarks).__i,
+            VectorBenchmarkInstance::end_const(benchmarks).__i,
         ) {
             {
+                rt::temp!(t, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_1, basic_string<i8>);
-                CsvEscape(t_1.p(), {
-                    BenchmarkName::str_(t_2.p(), BenchmarkInstance::name(benchmark));
-                    t_2.live()
+                csv_escape(t_2.p(), {
+                    BenchmarkName::str(t.p(), BenchmarkInstance::name(benchmark));
+                    t.live()
                 });
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr());
+                print_str(print_string(out, t_2.live()), c"\n".as_ptr());
             }
         }
     }

@@ -4,33 +4,15 @@
 //
 // From src/wasm/wasm-stack-wrapper-cache.cc, src/wasm/wasm-stack-wrapper-cache.h
 
-use crate::lib::__utility::pair::pair;
-use crate::src::base::hashing::kCollidingHash;
-use crate::src::compiler::wasm_compiler::CompileWasmStackEntryWrapper;
+use crate::lib::utility::pair;
+use crate::src::base::hashing::COLLIDING_HASH;
+use crate::src::compiler::wasm_compiler::compile_wasm_stack_entry_wrapper;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::value_type::CanonicalSig;
-use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCode_Kind};
+use crate::src::wasm::wasm_code_manager::WasmCodeKind;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
-
-impl WasmStackEntryWrapperCache {
-    pub unsafe fn CompileWrapper(
-        ret: *mut pair<WasmCompilationResult, WasmCode_Kind>,
-        this: *mut Self,
-        isolate: *mut Isolate,
-        cache_key: *const StackEntryWrapperCacheKey,
-    ) {
-        rt::local!(result, WasmCompilationResult);
-        CompileWasmStackEntryWrapper(result, (*cache_key).sig);
-        let _result = rt::guard(result);
-        pair::<WasmCompilationResult, WasmCode_Kind>::ctor_WasmCompilationResult_ref(
-            ret,
-            result,
-            &mut WasmCode::kWasmStackEntryWrapper,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,67 +20,83 @@ pub struct StackEntryWrapperCacheKey {
     pub sig: *const CanonicalSig,
 }
 
-impl StackEntryWrapperCacheKey {
-    #[inline]
-    pub unsafe fn new(sig: *const CanonicalSig) -> Self { Self { sig } }
-
-    #[inline]
-    pub unsafe fn op_eq(self, rhs: Self) -> bool { self.sig == rhs.sig }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StackEntryWrapperCacheKey_Hash {
+pub struct StackEntryWrapperCacheKeyHash {
     pub _empty: u8,
 }
 
-impl StackEntryWrapperCacheKey_Hash {
+impl StackEntryWrapperCacheKeyHash {
     #[inline]
     pub unsafe fn call(self, key: *const StackEntryWrapperCacheKey) -> usize {
-        if (*v8_flags.p()).hashes_collide.to_bool() {
-            return kCollidingHash as usize;
+        if (*V8_FLAGS.p()).hashes_collide.to_bool() {
+            return COLLIDING_HASH as usize;
         }
         CanonicalSig::index((*key).sig).base.index as usize
     }
 }
 
+impl StackEntryWrapperCacheKey {
+    #[inline]
+    pub unsafe fn new(sig: *const CanonicalSig) -> Self { Self { sig } }
+
+    #[inline]
+    pub unsafe fn eq(self, rhs: Self) -> bool { self.sig == rhs.sig }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmStackEntryWrapperCache_vtable {
-    pub CompileWrapper: unsafe fn(
-        *mut pair<WasmCompilationResult, WasmCode_Kind>,
+pub struct WasmStackEntryWrapperCache {
+    pub base: WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
+}
+
+impl WasmStackEntryWrapperCache {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::construct(
+            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
+        );
+        (*this).base.vptr = &raw const WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::destroy(
+            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmStackEntryWrapperCacheVtable {
+    pub compile_wrapper: unsafe fn(
+        *mut pair<WasmCompilationResult, WasmCodeKind>,
         *mut WasmStackEntryWrapperCache,
         *mut Isolate,
         *const StackEntryWrapperCacheKey,
     ),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmStackEntryWrapperCache {
-    pub base: WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>,
-}
-
-pub static WasmStackEntryWrapperCache_VTABLE: rt::Const<(rt::VTable<WasmStackEntryWrapperCache_vtable>,)> =
+pub static WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE: rt::Const<(rt::VTable<WasmStackEntryWrapperCacheVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WasmStackEntryWrapperCache_vtable { CompileWrapper: WasmStackEntryWrapperCache::CompileWrapper },
+        slots: WasmStackEntryWrapperCacheVtable { compile_wrapper: WasmStackEntryWrapperCache::compile_wrapper },
     },));
 
 impl WasmStackEntryWrapperCache {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::wasm_ctor_63171(
-            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>,
-        );
-        (*this).base.vptr = &raw const WasmStackEntryWrapperCache_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::wasm_dtor_db839(
-            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>,
+    pub unsafe fn compile_wrapper(
+        ret: *mut pair<WasmCompilationResult, WasmCodeKind>,
+        this: *mut Self,
+        isolate: *mut Isolate,
+        cache_key: *const StackEntryWrapperCacheKey,
+    ) {
+        rt::object!(WasmCompilationResult, result = compile_wasm_stack_entry_wrapper((*cache_key).sig));
+        pair::<WasmCompilationResult, WasmCodeKind>::construct_with_u1_3::<*mut WasmCompilationResult>(
+            ret,
+            result,
+            &mut WasmCodeKind::WasmStackEntryWrapper,
         );
     }
 }

@@ -1,38 +1,53 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.hpp
 
-pub type capi_OffsetDisambiguation = u32;
-pub const OffsetDisambiguation_Use: capi_OffsetDisambiguation = 0;
-pub const OffsetDisambiguation_Prefer: capi_OffsetDisambiguation = 1;
-pub const OffsetDisambiguation_Ignore: capi_OffsetDisambiguation = 2;
-pub const OffsetDisambiguation_Reject: capi_OffsetDisambiguation = 3;
+use crate::experimental::redline::fast::scope::New;
+use crate::src::handles::maybe_handles;
+
+pub type CapiOffsetDisambiguation = u32;
+pub const OFFSET_DISAMBIGUATION_USE: CapiOffsetDisambiguation = 0;
+pub const OFFSET_DISAMBIGUATION_PREFER: CapiOffsetDisambiguation = 1;
+pub const OFFSET_DISAMBIGUATION_IGNORE: CapiOffsetDisambiguation = 2;
+pub const OFFSET_DISAMBIGUATION_REJECT: CapiOffsetDisambiguation = 3;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OffsetDisambiguation_option {
-    pub ok: capi_OffsetDisambiguation,
+pub struct OffsetDisambiguationOption {
+    pub ok: CapiOffsetDisambiguation,
     pub is_ok: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_OffsetDisambiguation {
-    pub value: OffsetDisambiguation_Value,
+pub struct OffsetDisambiguation {
+    pub value: OffsetDisambiguationValue,
 }
 
-pub type OffsetDisambiguation_Value = u32;
-impl temporal_rs_OffsetDisambiguation {
-    pub const Use: OffsetDisambiguation_Value = 0;
-    pub const Prefer: OffsetDisambiguation_Value = 1;
-    pub const Ignore: OffsetDisambiguation_Value = 2;
-    pub const Reject: OffsetDisambiguation_Value = 3;
+pub type OffsetDisambiguationValue = u32;
+impl OffsetDisambiguation {
+    pub const USE: OffsetDisambiguationValue = 0;
+    pub const PREFER: OffsetDisambiguationValue = 1;
+    pub const IGNORE: OffsetDisambiguationValue = 2;
+    pub const REJECT: OffsetDisambiguationValue = 3;
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: Self::Use } }
+    pub unsafe fn new() -> Self { Self { value: Self::USE } }
 
     /// Implicit conversions between enum and ::Value
     #[inline]
-    pub unsafe fn new_Value(v: OffsetDisambiguation_Value) -> Self { Self { value: v } }
+    pub unsafe fn from_offset_disambiguation_value(v: OffsetDisambiguationValue) -> Self { Self { value: v } }
+}
 
+impl New for OffsetDisambiguation {
+    #[inline(always)]
+    unsafe fn new() -> Self { OffsetDisambiguation::new() }
+}
+
+impl maybe_handles::New<OffsetDisambiguationValue> for OffsetDisambiguation {
+    #[inline(always)]
+    unsafe fn new(v: OffsetDisambiguationValue) -> Self { OffsetDisambiguation::from_offset_disambiguation_value(v) }
+}
+
+impl OffsetDisambiguation {
     #[inline]
-    pub unsafe fn AsFFI(self) -> capi_OffsetDisambiguation { self.value }
+    pub unsafe fn as_ffi(self) -> CapiOffsetDisambiguation { self.value }
 }

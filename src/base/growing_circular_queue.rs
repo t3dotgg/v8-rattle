@@ -4,160 +4,208 @@
 //
 // From src/base/growing-circular-queue.h
 
-use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
-use crate::lib::__memory::uninitialized_algorithms::__Cr_uninitialized_move_T_T_T_263_ec7d7;
-use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::heap::heap::StrongRootAllocator_usize;
+use crate::lib::memory::{UniquePtrI32, construct_at, uninitialized_move};
+use crate::src::base::logging::check_le;
+use crate::src::common::code_memory_access::{Allocate, Deallocate};
+use crate::src::heap::heap::StrongRootAllocatorUsize;
 
 /// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
-/// buffer and two pointers (`head_` and `tail_`).
+/// buffer and two pointers (`head` and `tail`).
 ///
 /// Invariants:
-/// - When empty: `head_ == nullptr` (`tail_` is `nullptr` if unallocated, or in
-///   `[buffer_, buffer_end_)` if allocated).
-/// - When non-empty: `head_` points to the next element to be dequeued, and
-///   `tail_` points to the next slot to be written on enqueue.
-/// - When full (or unallocated): `head_ == tail_`.
+/// - When empty: `head == nullptr` (`tail` is `nullptr` if unallocated, or in
+///   `[buffer, buffer_end)` if allocated).
+/// - When non-empty: `head` points to the next element to be dequeued, and
+///   `tail` points to the next slot to be written on enqueue.
+/// - When full (or unallocated): `head == tail`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_GrowingCircularQueue_213cd<T> {
-    pub buffer_: *mut T,
-    pub buffer_end_: *mut T,
-    pub head_: *mut T,
-    pub tail_: *mut T,
+pub struct GrowingCircularQueueAllocator<T> {
+    pub buffer: *mut T,
+    pub buffer_end: *mut T,
+    pub head: *mut T,
+    pub tail: *mut T,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_GrowingCircularQueue_a8fd5<T, Allocator> {
-    pub allocator_: Allocator,
-    pub buffer_: *mut T,
-    pub buffer_end_: *mut T,
-    pub head_: *mut T,
-    pub tail_: *mut T,
+pub struct GrowingCircularQueue<T, Allocator> {
+    pub allocator: Allocator,
+    pub buffer: *mut T,
+    pub buffer_end: *mut T,
+    pub head: *mut T,
+    pub tail: *mut T,
 }
 
-pub const kInitialCapacity: usize = 4;
+pub const INITIAL_CAPACITY: usize = 4;
 
-impl<T: Copy> base_GrowingCircularQueue_213cd<T> {
+impl<T: Copy> GrowingCircularQueueAllocator<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            buffer_: std::ptr::null_mut::<T>(),
-            buffer_end_: std::ptr::null_mut::<T>(),
-            head_: std::ptr::null_mut::<T>(),
-            tail_: std::ptr::null_mut::<T>(),
+            buffer: std::ptr::null_mut::<T>(),
+            buffer_end: std::ptr::null_mut::<T>(),
+            head: std::ptr::null_mut::<T>(),
+            tail: std::ptr::null_mut::<T>(),
         }
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).head_.is_null() }
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Self: FreeStorage,
+    {
+        if !(*this).buffer.is_null() {
+            <Self as FreeStorage>::free_storage(this);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { (*this).head.is_null() }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         if Self::empty(this) {
             return 0;
         }
-        if (*this).tail_ > (*this).head_ {
-            return rt::ptr_diff((*this).tail_, (*this).head_) as usize;
+        if (*this).tail > (*this).head {
+            return rt::ptr_diff((*this).tail, (*this).head) as usize;
         }
-        Self::capacity(this).wrapping_sub(rt::ptr_diff((*this).head_, (*this).tail_) as usize)
+        Self::capacity(this).wrapping_sub(rt::ptr_diff((*this).head, (*this).tail) as usize)
     }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).buffer_end_, (*this).buffer_) as usize }
+    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).buffer_end, (*this).buffer) as usize }
 }
 
-impl<T: Copy, Allocator: Copy> base_GrowingCircularQueue_a8fd5<T, Allocator> {
+impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
     #[inline]
     pub unsafe fn new(allocator: Allocator) -> Self {
         Self {
-            allocator_: allocator,
-            buffer_: std::ptr::null_mut::<T>(),
-            buffer_end_: std::ptr::null_mut::<T>(),
-            head_: std::ptr::null_mut::<T>(),
-            tail_: std::ptr::null_mut::<T>(),
+            allocator,
+            buffer: std::ptr::null_mut::<T>(),
+            buffer_end: std::ptr::null_mut::<T>(),
+            head: std::ptr::null_mut::<T>(),
+            tail: std::ptr::null_mut::<T>(),
         }
     }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).buffer_end_, (*this).buffer_) as usize }
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Allocator: Deallocate<T>,
+    {
+        if !(*this).buffer.is_null() {
+            Self::free_storage(this);
+        }
+    }
 
     #[inline]
-    pub unsafe fn Dequeue(this: *mut Self) -> T {
-        let result = *(*this).head_;
-        (*this).head_ = (*this).head_.add(1);
-        if (*this).head_ == (*this).buffer_end_ {
-            (*this).head_ = (*this).buffer_;
+    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).buffer_end, (*this).buffer) as usize }
+
+    #[inline]
+    pub unsafe fn enqueue(this: *mut Self, value: T)
+    where
+        Allocator: Allocate<T> + Deallocate<T>,
+    {
+        if (*this).head == (*this).tail {
+            Self::grow_and_enqueue(this, value);
+            return;
         }
-        if (*this).head_ == (*this).tail_ {
-            (*this).head_ = std::ptr::null_mut::<T>();
+        Self::enqueue_unchecked(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn dequeue(this: *mut Self) -> T {
+        let result = *(*this).head;
+        (*this).head = (*this).head.add(1);
+        if (*this).head == (*this).buffer_end {
+            (*this).head = (*this).buffer;
+        }
+        if (*this).head == (*this).tail {
+            (*this).head = std::ptr::null_mut::<T>();
         }
         result
     }
 
     #[inline(always)]
-    pub unsafe fn EnqueueUnchecked(this: *mut Self, value: T) {
-        if (*this).head_.is_null() {
-            (*this).head_ = (*this).tail_;
+    pub unsafe fn enqueue_unchecked(this: *mut Self, value: T) {
+        if (*this).head.is_null() {
+            (*this).head = (*this).tail;
         }
-        __Cr_construct_at_T_T_35_d9053::<T>((*this).tail_, value);
-        (*this).tail_ = (*this).tail_.add(1);
-        if (*this).tail_ == (*this).buffer_end_ {
-            (*this).tail_ = (*this).buffer_;
+        construct_at::<T>((*this).tail, value);
+        (*this).tail = (*this).tail.add(1);
+        if (*this).tail == (*this).buffer_end {
+            (*this).tail = (*this).buffer;
         }
-    }
-}
-
-impl base_GrowingCircularQueue_a8fd5<usize, StrongRootAllocator_usize> {
-    #[inline]
-    pub unsafe fn base_dtor_d939c(this: *mut Self) {
-        if !(*this).buffer_.is_null() {
-            Self::base_FreeStorage_f2531(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).head_.is_null() }
-
-    #[inline]
-    pub unsafe fn Enqueue_usize(this: *mut Self, value: usize) {
-        if (*this).head_ == (*this).tail_ {
-            Self::GrowAndEnqueue_usize(this, value);
-            return;
-        }
-        Self::EnqueueUnchecked(this, value);
     }
 
     #[inline(never)]
-    pub unsafe fn GrowAndEnqueue_usize(this: *mut Self, value: usize) {
-        Self::base_Grow_55589(this);
-        Self::EnqueueUnchecked(this, value);
+    pub unsafe fn grow_and_enqueue(this: *mut Self, value: T)
+    where
+        Allocator: Allocate<T> + Deallocate<T>,
+    {
+        Self::grow(this);
+        Self::enqueue_unchecked(this, value);
     }
 
     #[inline]
-    pub unsafe fn base_Grow_55589(this: *mut Self) {
-        if (*this).buffer_.is_null() {
-            (*this).buffer_ = StrongRootAllocator_usize::allocate(&raw mut (*this).allocator_, kInitialCapacity);
-            (*this).buffer_end_ = (*this).buffer_.add(kInitialCapacity);
-            (*this).tail_ = (*this).buffer_;
+    pub unsafe fn grow(this: *mut Self)
+    where
+        Allocator: Allocate<T> + Deallocate<T>,
+    {
+        if (*this).buffer.is_null() {
+            (*this).buffer = <Allocator as Allocate<T>>::allocate(&raw mut (*this).allocator, INITIAL_CAPACITY);
+            (*this).buffer_end = (*this).buffer.add(INITIAL_CAPACITY);
+            (*this).tail = (*this).buffer;
             return;
         }
         let old_capacity = Self::capacity(this);
-        let _cmp = CmpLEImpl_usize_usize(old_capacity, usize::MAX / 2);
-        rt::check!(_cmp, V8_Fatal, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
+        check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
-        let new_buffer = StrongRootAllocator_usize::allocate(&raw mut (*this).allocator_, new_capacity);
-        let mid = __Cr_uninitialized_move_T_T_T_263_ec7d7::<usize>((*this).head_, (*this).buffer_end_, new_buffer);
-        (*this).tail_ = __Cr_uninitialized_move_T_T_T_263_ec7d7::<usize>((*this).buffer_, (*this).head_, mid);
-        StrongRootAllocator_usize::deallocate(&raw mut (*this).allocator_, (*this).buffer_, old_capacity);
-        (*this).buffer_ = new_buffer;
-        (*this).buffer_end_ = new_buffer.add(new_capacity);
-        (*this).head_ = new_buffer;
+        let new_buffer = <Allocator as Allocate<T>>::allocate(&raw mut (*this).allocator, new_capacity);
+        let mid = uninitialized_move::<*mut T, T>((*this).head, (*this).buffer_end, new_buffer);
+        (*this).tail = uninitialized_move::<*mut T, T>((*this).buffer, (*this).head, mid);
+        <Allocator as Deallocate<T>>::deallocate(&raw mut (*this).allocator, (*this).buffer, old_capacity);
+        (*this).buffer = new_buffer;
+        (*this).buffer_end = new_buffer.add(new_capacity);
+        (*this).head = new_buffer;
     }
 
     #[inline(never)]
-    pub unsafe fn base_FreeStorage_f2531(this: *mut Self) {
-        StrongRootAllocator_usize::deallocate(&raw mut (*this).allocator_, (*this).buffer_, Self::capacity(this));
+    pub unsafe fn free_storage(this: *mut Self)
+    where
+        Allocator: Deallocate<T>,
+    {
+        <Allocator as Deallocate<T>>::deallocate(&raw mut (*this).allocator, (*this).buffer, Self::capacity(this));
     }
+}
+
+impl GrowingCircularQueue<usize, StrongRootAllocatorUsize> {
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { (*this).head.is_null() }
+}
+
+impl<T: Copy> rt::Destroy for GrowingCircularQueueAllocator<T>
+where
+    GrowingCircularQueueAllocator<T>: FreeStorage,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GrowingCircularQueueAllocator<T>) { GrowingCircularQueueAllocator::<T>::destroy(this) }
+}
+
+pub trait FreeStorage: Sized {
+    unsafe fn free_storage(this: *mut Self);
+}
+
+#[cfg(feature = "unittests")]
+impl FreeStorage for GrowingCircularQueueAllocator<i32> {
+    #[inline(always)]
+    unsafe fn free_storage(this: *mut Self) { GrowingCircularQueueAllocator::<i32>::free_storage(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl FreeStorage for GrowingCircularQueueAllocator<UniquePtrI32> {
+    #[inline(always)]
+    unsafe fn free_storage(this: *mut Self) { GrowingCircularQueueAllocator::<UniquePtrI32>::free_storage(this) }
 }

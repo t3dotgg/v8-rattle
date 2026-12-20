@@ -8,7 +8,7 @@ use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_microtask::MicrotasksPolicy;
+use crate::src::execution::{isolate, microtask_queue};
 
 /// *
 /// Represents the microtask queue, where microtasks are stored and processed.
@@ -17,7 +17,7 @@ use crate::include::v8_microtask::MicrotasksPolicy;
 /// https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint
 ///
 /// A MicrotaskQueue instance may be associated to multiple Contexts by passing
-/// it to Context::New(), and they can be detached by Context::DetachGlobal().
+/// it to Context::New(), and they can be detached by Context::detach_global().
 /// The embedder must keep the MicrotaskQueue instance alive until all associated
 /// Contexts are gone or detached.
 ///
@@ -30,90 +30,91 @@ pub struct MicrotaskQueue {
     pub base: NameProvider,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MicrotaskQueue_vtable {
-    pub destroy: unsafe fn(*mut MicrotaskQueue),
-    pub delete: unsafe fn(*mut MicrotaskQueue),
-    pub GetHumanReadableName: unsafe fn(*const MicrotaskQueue) -> *const i8,
-    pub Trace: unsafe fn(*const MicrotaskQueue, *mut Visitor),
-    pub EnqueueMicrotask: unsafe fn(*mut MicrotaskQueue, *mut Isolate, usize),
-    pub EnqueueMicrotask_2:
-        unsafe fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe fn(*mut rt::c_void)>, *mut rt::c_void),
-    pub EnqueueMicrotask_3: unsafe fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe fn(usize)>, usize),
-    pub AddMicrotasksCompletedCallback:
-        unsafe fn(*mut MicrotaskQueue, Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void),
-    pub RemoveMicrotasksCompletedCallback:
-        unsafe fn(*mut MicrotaskQueue, Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void),
-    pub PerformCheckpoint: unsafe fn(*mut MicrotaskQueue, *mut Isolate),
-    pub IsRunningMicrotasks: unsafe fn(*const MicrotaskQueue) -> bool,
-    pub GetMicrotasksScopeDepth: unsafe fn(*const MicrotaskQueue) -> i32,
-    pub SetMicrotasksPolicy: unsafe fn(*mut MicrotaskQueue, MicrotasksPolicy),
-    pub GetMicrotasksPolicy: unsafe fn(*const MicrotaskQueue) -> MicrotasksPolicy,
-}
-
-pub static MicrotaskQueue_VTABLE: rt::Const<(rt::VTable<MicrotaskQueue_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MicrotaskQueue_vtable {
-        destroy: MicrotaskQueue::dtor,
-        delete: |p0| unsafe {
-            MicrotaskQueue::dtor(p0);
-            GarbageCollected::<MicrotaskQueue>::op_delete(p0 as *mut rt::c_void);
-        },
-        GetHumanReadableName: |p0| rt::pure_virtual(),
-        Trace: MicrotaskQueue::Trace,
-        EnqueueMicrotask: |p0, p1, p2| rt::pure_virtual(),
-        EnqueueMicrotask_2: |p0, p1, p2, p3| rt::pure_virtual(),
-        EnqueueMicrotask_3: |p0, p1, p2, p3| rt::pure_virtual(),
-        AddMicrotasksCompletedCallback: |p0, p1, p2| rt::pure_virtual(),
-        RemoveMicrotasksCompletedCallback: |p0, p1, p2| rt::pure_virtual(),
-        PerformCheckpoint: |p0, p1| rt::pure_virtual(),
-        IsRunningMicrotasks: |p0| rt::pure_virtual(),
-        GetMicrotasksScopeDepth: |p0| rt::pure_virtual(),
-        SetMicrotasksPolicy: |p0, p1| rt::pure_virtual(),
-        GetMicrotasksPolicy: |p0| rt::pure_virtual(),
-    },
-},));
-
 impl MicrotaskQueue {
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {}
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { NameProvider::dtor(this as *mut NameProvider); }
+    pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new() };
-        this.base.vptr = &raw const MicrotaskQueue_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const MICROTASK_QUEUE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MicrotaskQueueVtable {
+    pub destroy: unsafe fn(*mut MicrotaskQueue),
+    pub delete: unsafe fn(*mut MicrotaskQueue),
+    pub get_human_readable_name: unsafe fn(*const MicrotaskQueue) -> *const i8,
+    pub trace: unsafe fn(*const MicrotaskQueue, *mut Visitor),
+    pub enqueue_microtask: unsafe fn(*mut MicrotaskQueue, *mut Isolate, usize),
+    pub enqueue_microtask_2:
+        unsafe fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe fn(*mut rt::c_void)>, *mut rt::c_void),
+    pub enqueue_microtask_3: unsafe fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe fn(usize)>, usize),
+    pub add_microtasks_completed_callback:
+        unsafe fn(*mut MicrotaskQueue, Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void),
+    pub remove_microtasks_completed_callback:
+        unsafe fn(*mut MicrotaskQueue, Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void),
+    pub perform_checkpoint: unsafe fn(*mut MicrotaskQueue, *mut Isolate),
+    pub is_running_microtasks: unsafe fn(*const MicrotaskQueue) -> bool,
+    pub get_microtasks_scope_depth: unsafe fn(*const MicrotaskQueue) -> i32,
+    pub set_microtasks_policy: unsafe fn(*mut MicrotaskQueue, i32),
+    pub get_microtasks_policy: unsafe fn(*const MicrotaskQueue) -> i32,
+}
+
+pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MicrotaskQueueVtable {
+        destroy: MicrotaskQueue::destroy,
+        delete: |p0| unsafe {
+            MicrotaskQueue::destroy(p0);
+            GarbageCollected::<MicrotaskQueue>::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_human_readable_name: |p0| rt::pure_virtual(),
+        trace: MicrotaskQueue::trace,
+        enqueue_microtask: |p0, p1, p2| rt::pure_virtual(),
+        enqueue_microtask_2: |p0, p1, p2, p3| rt::pure_virtual(),
+        enqueue_microtask_3: |p0, p1, p2, p3| rt::pure_virtual(),
+        add_microtasks_completed_callback: |p0, p1, p2| rt::pure_virtual(),
+        remove_microtasks_completed_callback: |p0, p1, p2| rt::pure_virtual(),
+        perform_checkpoint: |p0, p1| rt::pure_virtual(),
+        is_running_microtasks: |p0| rt::pure_virtual(),
+        get_microtasks_scope_depth: |p0| rt::pure_virtual(),
+        set_microtasks_policy: |p0, p1| rt::pure_virtual(),
+        get_microtasks_policy: |p0| rt::pure_virtual(),
+    },
+},));
+
 /// *
-/// This scope is used to control microtasks when MicrotasksPolicy::kScoped
+/// This scope is used to control microtasks when MicrotasksPolicy::Scoped
 /// is used on Isolate. In this mode every non-primitive call to V8 should be
 /// done inside some MicrotasksScope.
-/// Microtasks are executed when topmost MicrotasksScope marked as kRunMicrotasks
+/// Microtasks are executed when topmost MicrotasksScope marked as RunMicrotasks
 /// exits.
-/// kDoNotRunMicrotasks should be used to annotate calls not intended to trigger
+/// DoNotRunMicrotasks should be used to annotate calls not intended to trigger
 /// microtasks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotasksScope {
-    pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub microtask_queue_: *mut crate::src::execution::microtask_queue::MicrotaskQueue,
-    pub run_: bool,
+    pub i_isolate: *mut isolate::Isolate,
+    pub microtask_queue: *mut microtask_queue::MicrotaskQueue,
+    pub run: bool,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MicrotasksScopeType {
+    RunMicrotasks,
+    DoNotRunMicrotasks,
 }
 
 impl rt::Destroy for MicrotasksScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MicrotasksScope) { MicrotasksScope::dtor(this) }
-}
-
-pub type MicrotasksScope_Type = u32;
-impl MicrotasksScope {
-    pub const kRunMicrotasks: MicrotasksScope_Type = 0;
-    pub const kDoNotRunMicrotasks: MicrotasksScope_Type = 1;
+    unsafe fn destroy(this: *mut MicrotasksScope) { MicrotasksScope::destroy(this) }
 }

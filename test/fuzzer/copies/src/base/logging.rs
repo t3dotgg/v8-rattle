@@ -4,10 +4,8 @@
 //
 // From src/base/logging.h
 
-use crate::lib::variant::variant_i32_string;
-use crate::test_::fuzzer::copies::lib::variant::op_eq_i32_string;
+use crate::lib::variant::VariantString;
+use crate::test_::fuzzer::copies::lib::variant::eq;
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_7bf1(lhs: *const variant_i32_string, rhs: *const variant_i32_string) -> bool {
-    op_eq_i32_string(lhs, rhs)
-}
+pub unsafe fn cmp_eq_impl(lhs: *const VariantString, rhs: *const VariantString) -> bool { eq(lhs, rhs) }

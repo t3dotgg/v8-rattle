@@ -5,76 +5,74 @@
 // From src/heap/cppgc-internal/caged-heap-local-data.cc
 
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
-use crate::include::cppgc::internal::caged_heap_local_data::{
-    AgeTable, AgeTable_AdjacentCardsPolicy, AgeTable_Age, age_table_adjacent_cards_policy, age_table_age,
-};
-use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
-use crate::src::base::macros::{IsAligned_usize_usize, RoundDown_usize, RoundUp_usize};
+use crate::include::cppgc::internal::caged_heap_local_data::{AdjacentCardsPolicy, AgeTable, AgeTableAge};
+use crate::lib::algorithm::fill;
+use crate::src::base::macros::{is_aligned, round_down_usize, round_up_usize};
 
 impl AgeTable {
-    pub unsafe fn SetAgeForRange(
+    pub unsafe fn set_age_for_range(
         this: *mut Self,
         offset_begin: usize,
         offset_end: usize,
-        age: AgeTable_Age,
-        adjacent_cards_policy: AgeTable_AdjacentCardsPolicy,
+        age: AgeTableAge,
+        adjacent_cards_policy: AdjacentCardsPolicy,
     ) {
         // First, mark inner cards.
-        let inner_card_offset_begin = RoundUp_usize(offset_begin, Self::kCardSizeInBytes as isize);
-        let outer_card_offset_end = RoundDown_usize(offset_end, Self::kCardSizeInBytes as isize);
+        let inner_card_offset_begin = round_up_usize(offset_begin, Self::CARD_SIZE_IN_BYTES as isize);
+        let outer_card_offset_end = round_down_usize(offset_end, Self::CARD_SIZE_IN_BYTES as isize);
         let mut inner_offset = inner_card_offset_begin;
         while inner_offset < outer_card_offset_end {
-            Self::SetAge(this, inner_offset, age);
-            inner_offset = inner_offset.wrapping_add(Self::kCardSizeInBytes);
+            Self::set_age(this, inner_offset, age);
+            inner_offset = inner_offset.wrapping_add(Self::CARD_SIZE_IN_BYTES);
         }
         // If outer cards are not card-aligned and are not of the same age, mark them
         // as mixed.
-        let set_age_for_outer_card = AgeTable_SetAgeForRange_Lambda { this_: this, age, adjacent_cards_policy };
-        AgeTable_SetAgeForRange_Lambda::call(&raw const set_age_for_outer_card, offset_begin);
-        AgeTable_SetAgeForRange_Lambda::call(&raw const set_age_for_outer_card, offset_end);
+        let set_age_for_outer_card = SetAgeForRangeClosure { this_: this, age, adjacent_cards_policy };
+        SetAgeForRangeClosure::call(&raw const set_age_for_outer_card, offset_begin);
+        SetAgeForRangeClosure::call(&raw const set_age_for_outer_card, offset_end);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AgeTable_SetAgeForRange_Lambda {
+pub struct SetAgeForRangeClosure {
     pub this_: *mut AgeTable,
-    pub age: AgeTable_Age,
-    pub adjacent_cards_policy: AgeTable_AdjacentCardsPolicy,
+    pub age: AgeTableAge,
+    pub adjacent_cards_policy: AdjacentCardsPolicy,
 }
 
-impl AgeTable_SetAgeForRange_Lambda {
+impl SetAgeForRangeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: usize) {
-        if IsAligned_usize_usize(offset, AgeTable::kCardSizeInBytes) {
+        if is_aligned(offset, AgeTable::CARD_SIZE_IN_BYTES) {
             return;
         }
-        if (*this).adjacent_cards_policy == age_table_adjacent_cards_policy::kIgnore {
-            AgeTable::SetAge((*this).this_, offset, (*this).age);
-        } else if AgeTable::GetAge((*this).this_, offset) != (*this).age {
-            AgeTable::SetAge((*this).this_, offset, age_table_age::kMixed);
+        if matches!((*this).adjacent_cards_policy, AdjacentCardsPolicy::Ignore) {
+            AgeTable::set_age((*this).this_, offset, (*this).age);
+        } else if AgeTable::get_age((*this).this_, offset) != (*this).age {
+            AgeTable::set_age((*this).this_, offset, AgeTableAge::Mixed);
         }
     }
 }
 
 impl AgeTable {
-    pub unsafe fn GetAgeForRange(this: *const Self, offset_begin: usize, offset_end: usize) -> AgeTable_Age {
-        let mut result = Self::GetAge(this, offset_begin);
-        let mut offset = offset_begin.wrapping_add(Self::kCardSizeInBytes);
+    pub unsafe fn get_age_for_range(this: *const Self, offset_begin: usize, offset_end: usize) -> AgeTableAge {
+        let mut result = Self::get_age(this, offset_begin);
+        let mut offset = offset_begin.wrapping_add(Self::CARD_SIZE_IN_BYTES);
         while offset < offset_end {
-            if result != Self::GetAge(this, offset) {
-                result = age_table_age::kMixed;
+            if result != Self::get_age(this, offset) {
+                result = AgeTableAge::Mixed;
             }
-            offset = offset.wrapping_add(Self::kCardSizeInBytes);
+            offset = offset.wrapping_add(Self::CARD_SIZE_IN_BYTES);
         }
         result
     }
 
-    pub unsafe fn ResetForTesting(this: *mut Self) {
-        __Cr_fill_T_T_T_57_ecb6f::<AgeTable_Age>(
-            (&raw mut (*this).table_ as *mut AgeTable_Age).add(0),
-            (&raw mut (*this).table_ as *mut AgeTable_Age).add(CagedHeapBase::GetAgeTableSize()),
-            &age_table_age::kOld,
+    pub unsafe fn reset_for_testing(this: *mut Self) {
+        fill::<*mut AgeTableAge, AgeTableAge>(
+            (&raw mut (*this).table as *mut AgeTableAge).add(0),
+            (&raw mut (*this).table as *mut AgeTableAge).add(CagedHeapBase::get_age_table_size()),
+            &AgeTableAge::Old,
         );
     }
 }

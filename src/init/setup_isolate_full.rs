@@ -4,24 +4,24 @@
 //
 // From src/init/setup-isolate-full.cc
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 
 impl SetupIsolateDelegate {
-    pub unsafe fn SetupHeap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
+    pub unsafe fn setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
         if !create_heap_objects {
-            rt::check!(Isolate::snapshot_available(isolate), V8_Fatal, c"isolate->snapshot_available()");
+            check!(Isolate::snapshot_available(isolate), c"isolate->snapshot_available()");
             return true;
         }
-        Self::SetupHeapInternal(isolate)
+        Self::setup_heap_internal(isolate)
     }
 
-    pub unsafe fn SetupBuiltins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
+    pub unsafe fn setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
         if !compile_builtins {
-            rt::check!(Isolate::snapshot_available(isolate), V8_Fatal, c"isolate->snapshot_available()");
+            check!(Isolate::snapshot_available(isolate), c"isolate->snapshot_available()");
             return;
         }
-        Self::SetupBuiltinsInternal(isolate, /* compute_builtns_effects */ true);
+        Self::setup_builtins_internal(isolate, /* compute_builtns_effects */ true);
     }
 }

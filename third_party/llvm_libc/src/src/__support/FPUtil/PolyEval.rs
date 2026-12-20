@@ -12,10 +12,10 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/PolyEval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::multiply_add_NumberPair_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, multiply_add_128};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::multiply_add;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::DyadicFloat;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 
 // Evaluate polynomial using Horner's Scheme:
 // With polyeval(x, a_0, a_1, ..., a_n) = a_n * x^n + ... + a_1 * x + a_0, we
@@ -25,10 +25,10 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_
 //   polyeval( x, 4.0, 3.0, 2.0, 1.0 )
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64(p1: *const NumberPair_f64, a0: NumberPair_f64) -> NumberPair_f64 { a0 }
+pub unsafe fn polyeval_f64(p1: *const NumberPair, a0: NumberPair) -> NumberPair { a0 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128(
+pub unsafe fn polyeval_dyadic_float(
     p1: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
@@ -36,79 +36,75 @@ pub unsafe fn polyeval_DyadicFloat_128(
 }
 
 #[inline]
-pub unsafe fn polyeval_f64(p1: f64, a0: f64) -> f64 { a0 }
+pub unsafe fn polyeval_f64_2(p1: f64, a0: f64) -> f64 { a0 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_ede5(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-    a_4: NumberPair_f64,
-    a_5: NumberPair_f64,
-    a_6: NumberPair_f64,
-    a_7: NumberPair_f64,
-    a_8: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64_867d(x, a, a_4, a_5, a_6, a_7, a_8), a0)
+pub unsafe fn polyeval_with_a_f64_f64_f64(
+    x: *const NumberPair,
+    a0: NumberPair,
+    a: NumberPair,
+    a_4: NumberPair,
+    a_5: NumberPair,
+    a_6: NumberPair,
+    a_7: NumberPair,
+    a_8: NumberPair,
+) -> NumberPair {
+    multiply_add(*x, polyeval_with_a_f64_f64_f64_2(x, a, a_4, a_5, a_6, a_7, a_8), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_867d(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-    a_4: NumberPair_f64,
-    a_5: NumberPair_f64,
-    a_6: NumberPair_f64,
-    a_7: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64_4042(x, a, a_4, a_5, a_6, a_7), a0)
+pub unsafe fn polyeval_with_a_f64_f64_f64_2(
+    x: *const NumberPair,
+    a0: NumberPair,
+    a: NumberPair,
+    a_4: NumberPair,
+    a_5: NumberPair,
+    a_6: NumberPair,
+    a_7: NumberPair,
+) -> NumberPair {
+    multiply_add(*x, polyeval_with_a_f64_f64_f64_3(x, a, a_4, a_5, a_6, a_7), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_4042(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-    a_4: NumberPair_f64,
-    a_5: NumberPair_f64,
-    a_6: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64_02e2(x, a, a_4, a_5, a_6), a0)
+pub unsafe fn polyeval_with_a_f64_f64_f64_3(
+    x: *const NumberPair,
+    a0: NumberPair,
+    a: NumberPair,
+    a_4: NumberPair,
+    a_5: NumberPair,
+    a_6: NumberPair,
+) -> NumberPair {
+    multiply_add(*x, polyeval_with_a_f64_f64(x, a, a_4, a_5, a_6), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_02e2(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-    a_4: NumberPair_f64,
-    a_5: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64_a6c6(x, a, a_4, a_5), a0)
+pub unsafe fn polyeval_with_a_f64_f64(
+    x: *const NumberPair,
+    a0: NumberPair,
+    a: NumberPair,
+    a_4: NumberPair,
+    a_5: NumberPair,
+) -> NumberPair {
+    multiply_add(*x, polyeval_with_a_f64_2(x, a, a_4, a_5), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_a6c6(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-    a_4: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64_NumberPair_f64(x, a, a_4), a0)
+pub unsafe fn polyeval_with_a_f64_2(
+    x: *const NumberPair,
+    a0: NumberPair,
+    a: NumberPair,
+    a_4: NumberPair,
+) -> NumberPair {
+    multiply_add(*x, polyeval_with_a_f64(x, a, a_4), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_NumberPair_f64_NumberPair_f64(
-    x: *const NumberPair_f64,
-    a0: NumberPair_f64,
-    a: NumberPair_f64,
-) -> NumberPair_f64 {
-    multiply_add_NumberPair_f64(*x, polyeval_NumberPair_f64(x, a), a0)
+pub unsafe fn polyeval_with_a_f64(x: *const NumberPair, a0: NumberPair, a: NumberPair) -> NumberPair {
+    multiply_add(*x, polyeval_f64(x, a), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_dd27(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -127,9 +123,9 @@ pub unsafe fn polyeval_DyadicFloat_128_dd27(
     a_16: *const DyadicFloat<128, 2>,
     a_17: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(
+    dyadic_float::multiply_add(
         x,
-        &polyeval_DyadicFloat_128_bba6(
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_2(
             x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15, a_16, a_17,
         ),
         a0,
@@ -137,7 +133,7 @@ pub unsafe fn polyeval_DyadicFloat_128_dd27(
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_bba6(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_2(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -155,15 +151,17 @@ pub unsafe fn polyeval_DyadicFloat_128_bba6(
     a_15: *const DyadicFloat<128, 2>,
     a_16: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(
+    dyadic_float::multiply_add(
         x,
-        &polyeval_DyadicFloat_128_c244(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15, a_16),
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_3(
+            x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15, a_16,
+        ),
         a0,
     )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_c244(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_3(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -180,15 +178,17 @@ pub unsafe fn polyeval_DyadicFloat_128_c244(
     a_14: *const DyadicFloat<128, 2>,
     a_15: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(
+    dyadic_float::multiply_add(
         x,
-        &polyeval_DyadicFloat_128_16c9(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15),
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_4(
+            x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15,
+        ),
         a0,
     )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_16c9(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_4(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -204,15 +204,17 @@ pub unsafe fn polyeval_DyadicFloat_128_16c9(
     a_13: *const DyadicFloat<128, 2>,
     a_14: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(
+    dyadic_float::multiply_add(
         x,
-        &polyeval_DyadicFloat_128_0507(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14),
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_5(
+            x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14,
+        ),
         a0,
     )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_0507(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_5(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -227,11 +229,17 @@ pub unsafe fn polyeval_DyadicFloat_128_0507(
     a_12: *const DyadicFloat<128, 2>,
     a_13: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_d9d5(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_6(
+            x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13,
+        ),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_d9d5(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_6(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -245,11 +253,15 @@ pub unsafe fn polyeval_DyadicFloat_128_d9d5(
     a_11: *const DyadicFloat<128, 2>,
     a_12: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_1890(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_7(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_1890(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_7(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -262,11 +274,15 @@ pub unsafe fn polyeval_DyadicFloat_128_1890(
     a_10: *const DyadicFloat<128, 2>,
     a_11: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_fa63(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_8(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_fa63(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_8(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -278,11 +294,15 @@ pub unsafe fn polyeval_DyadicFloat_128_fa63(
     a_9: *const DyadicFloat<128, 2>,
     a_10: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_9348(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_9(x, a, a_4, a_5, a_6, a_7, a_8, a_9, a_10),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_9348(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_9(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -293,11 +313,15 @@ pub unsafe fn polyeval_DyadicFloat_128_9348(
     a_8: *const DyadicFloat<128, 2>,
     a_9: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_a87a(x, a, a_4, a_5, a_6, a_7, a_8, a_9), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10(x, a, a_4, a_5, a_6, a_7, a_8, a_9),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_a87a(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -307,11 +331,15 @@ pub unsafe fn polyeval_DyadicFloat_128_a87a(
     a_7: *const DyadicFloat<128, 2>,
     a_8: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_5cb4(x, a, a_4, a_5, a_6, a_7, a_8), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_11(x, a, a_4, a_5, a_6, a_7, a_8),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_5cb4(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_11(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -320,11 +348,15 @@ pub unsafe fn polyeval_DyadicFloat_128_5cb4(
     a_6: *const DyadicFloat<128, 2>,
     a_7: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_ee8a(x, a, a_4, a_5, a_6, a_7), a0)
+    dyadic_float::multiply_add(
+        x,
+        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_12(x, a, a_4, a_5, a_6, a_7),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_ee8a(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_12(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
@@ -332,48 +364,58 @@ pub unsafe fn polyeval_DyadicFloat_128_ee8a(
     a_5: *const DyadicFloat<128, 2>,
     a_6: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_6f2d(x, a, a_4, a_5, a_6), a0)
+    dyadic_float::multiply_add(x, &polyeval_with_a_dyadic_float_dyadic_float(x, a, a_4, a_5, a_6), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_6f2d(
+pub unsafe fn polyeval_with_a_dyadic_float_dyadic_float(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
     a_4: *const DyadicFloat<128, 2>,
     a_5: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_4a69(x, a, a_4, a_5), a0)
+    dyadic_float::multiply_add(x, &polyeval_with_a_dyadic_float_2(x, a, a_4, a_5), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_4a69(
+pub unsafe fn polyeval_with_a_dyadic_float_2(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
     a_4: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128_DyadicFloat_128(x, a, a_4), a0)
+    dyadic_float::multiply_add(x, &polyeval_with_a_dyadic_float(x, a, a_4), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_DyadicFloat_128_DyadicFloat_128(
+pub unsafe fn polyeval_with_a_dyadic_float(
     x: *const DyadicFloat<128, 2>,
     a0: *const DyadicFloat<128, 2>,
     a: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    multiply_add_128(x, &polyeval_DyadicFloat_128(x, a), a0)
+    dyadic_float::multiply_add(x, &polyeval_dyadic_float(x, a), a0)
 }
 
 #[inline]
-pub unsafe fn polyeval_f64_f64_f64_f64(x: f64, a0: f64, a: f64, a_4: f64, a_5: f64) -> f64 {
-    multiply_add(x, polyeval_f64_f64_f64(x, a, a_4, a_5), a0)
+pub unsafe fn polyeval_f64_with_a_f64_f64(x: f64, a0: f64, a: f64, a_4: f64, a_5: f64) -> f64 {
+    crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(
+        x,
+        polyeval_f64_with_a_f64(x, a, a_4, a_5),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_f64_f64_f64(x: f64, a0: f64, a: f64, a_4: f64) -> f64 {
-    multiply_add(x, polyeval_f64_f64(x, a, a_4), a0)
+pub unsafe fn polyeval_f64_with_a_f64(x: f64, a0: f64, a: f64, a_4: f64) -> f64 {
+    crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(
+        x,
+        polyeval_f64_with_a(x, a, a_4),
+        a0,
+    )
 }
 
 #[inline]
-pub unsafe fn polyeval_f64_f64(x: f64, a0: f64, a: f64) -> f64 { multiply_add(x, polyeval_f64(x, a), a0) }
+pub unsafe fn polyeval_f64_with_a(x: f64, a0: f64, a: f64) -> f64 {
+    crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(x, polyeval_f64_2(x, a), a0)
+}

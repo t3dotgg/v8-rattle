@@ -37,20 +37,17 @@
 //
 // From third_party/abseil-cpp/absl/container/node_hash_map.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__utility::pair::pair_61bd;
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::set::set_const_Item_ptr;
-use crate::lib::tuple::{__Cr_tuple_ae173, tuple_pair_usize_Symbol_ptr_ref};
-use crate::src::base::hashing::hash_pair_usize_Symbol_ptr;
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    DecomposePair_2599, DecomposePair_bc10,
-};
+use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::set::SetItem;
+use crate::lib::tuple::{TupleUsizePairMove_2, tuple_5};
+use crate::lib::utility::{PairUsizePairConstItem, pair, piecewise_construct_t};
+use crate::src::base::hashing::HashUsizeSymbol;
+use crate::src::torque::earley_parser::Symbol;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::Apply;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_9964, HashElement_hash_pair_usize_Symbol_ptr_0_8,
+    EqualElementUsizePair, HashElementUsizePairHash, decompose_pair, decompose_pair_pair_ref,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::container_internal_raw_hash_map_e1163;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_2;
 
 /// -----------------------------------------------------------------------------
 /// absl::node_hash_map
@@ -117,19 +114,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::con
 ///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct node_hash_map_3b20 {
-    pub base: container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>,
+pub struct node_hash_map {
+    pub base: raw_hash_map_2<NodeHashMapPolicy, HashUsizeSymbol>,
 }
 
-impl rt::Destroy for node_hash_map_3b20 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut node_hash_map_3b20) { node_hash_map_3b20::dtor(this) }
-}
-
-impl node_hash_map_3b20 {
+impl node_hash_map {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_dtor_31a7a(this as *mut container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>);
+    pub unsafe fn destroy(this: *mut Self) {
+        raw_hash_map_2::<NodeHashMapPolicy, HashUsizeSymbol>::destroy_usize(
+            this as *mut raw_hash_map_2<NodeHashMapPolicy, HashUsizeSymbol>,
+        );
     }
 
     /// Constructors and Assignment Operators
@@ -185,47 +179,110 @@ impl node_hash_map_3b20 {
     ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
     ///   absl::node_hash_map<int, std::string> map8(std::from_range, v);
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_new_2edac() }
-    }
+    pub unsafe fn new() -> Self { Self { base: raw_hash_map_2::<NodeHashMapPolicy, HashUsizeSymbol>::new::<true>() } }
+}
+
+impl rt::Destroy for node_hash_map {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut node_hash_map) { node_hash_map::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NodeHashMapPolicy_5927 {
+pub struct NodeHashMapPolicy {
     pub _empty: u8,
 }
 
-impl NodeHashMapPolicy_5927 {
+impl NodeHashMapPolicy {
     #[inline]
-    pub unsafe fn new_element_32a3(
-        alloc_: *mut allocator<pair_61bd>,
+    pub unsafe fn new_element(
+        alloc_: *mut allocator<PairUsizePairConstItem>,
         args: piecewise_construct_t,
-        args_3: tuple_pair_usize_Symbol_ptr_ref,
-        args_4: __Cr_tuple_ae173,
-    ) -> *mut pair_61bd {
+        args_3: TupleUsizePairMove_2,
+        args_4: tuple_5,
+    ) -> *mut PairUsizePairConstItem {
         let mut pair_alloc = *alloc_;
-        let res: *mut pair_61bd =
-            allocator_traits::<allocator<pair_61bd>>::__Cr_allocate_T_usize_3aed9(&raw mut pair_alloc, 1);
-        allocator_traits::<allocator<pair_61bd>>::construct_55c0(pair_alloc, res, args, args_3, args_4);
+        let res: *mut PairUsizePairConstItem =
+            allocator_traits::<allocator<PairUsizePairConstItem>>::allocate_allocator_ref_2(&raw mut pair_alloc, 1);
+        allocator_traits::<allocator<PairUsizePairConstItem>>::construct_allocator_ref_tuple_pair_8::<
+            pair<usize, *mut Symbol>,
+            SetItem,
+            *mut pair<usize, *mut Symbol>,
+        >(pair_alloc, res, args, args_3, args_4);
         res
     }
 
     #[inline]
-    pub unsafe fn delete_element_e3e2(alloc_: *mut allocator<pair_61bd>, pair: *mut pair_61bd) {
+    pub unsafe fn delete_element(alloc_: *mut allocator<PairUsizePairConstItem>, pair: *mut PairUsizePairConstItem) {
         let mut pair_alloc = *alloc_;
-        allocator_traits::<allocator<pair_61bd>>::destroy_162c(pair_alloc, pair);
-        allocator_traits::<allocator<pair_61bd>>::__Cr_deallocate_T_T_usize_80f13(&raw mut pair_alloc, pair, 1);
+        allocator_traits::<allocator<PairUsizePairConstItem>>::destroy_usize(pair_alloc, pair);
+        allocator_traits::<allocator<PairUsizePairConstItem>>::deallocate_allocator_ref(&raw mut pair_alloc, pair, 1);
     }
 
     #[inline]
-    pub unsafe fn apply_b59d(f: *mut EqualElement_9964, args: *mut pair_61bd) -> bool { DecomposePair_bc10(f, args) }
-
-    #[inline]
-    pub unsafe fn apply_5ec1(f: *mut HashElement_hash_pair_usize_Symbol_ptr_0_8, args: *mut pair_61bd) -> usize {
-        DecomposePair_2599(f, args)
+    pub unsafe fn apply_usize_pair_equal_element(
+        f: *mut EqualElementUsizePair,
+        args: *mut PairUsizePairConstItem,
+    ) -> bool {
+        decompose_pair_pair_ref::<EqualElementUsizePair, pair<usize, *mut Symbol>, SetItem, bool>(f, args)
     }
 
     #[inline]
-    pub unsafe fn value(elem: *mut pair_61bd) -> *mut set_const_Item_ptr { &raw mut (*elem).second }
+    pub unsafe fn apply_usize_pair_hash_hash_element(
+        f: *mut HashElementUsizePairHash,
+        args: *mut PairUsizePairConstItem,
+    ) -> usize {
+        decompose_pair::<
+            HashElementUsizePairHash,
+            pair<usize, *mut Symbol>,
+            SetItem,
+            usize,
+            *const pair<usize, *mut Symbol>,
+            *mut SetItem,
+        >(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn value(elem: *mut PairUsizePairConstItem) -> *mut SetItem { &raw mut (*elem).second }
+}
+
+pub trait DeleteElement<T, Allocator>: Sized {
+    unsafe fn delete_element(alloc_: *mut Allocator, pair: *mut T);
+}
+
+impl DeleteElement<PairUsizePairConstItem, allocator<PairUsizePairConstItem>> for NodeHashMapPolicy {
+    #[inline(always)]
+    unsafe fn delete_element(alloc_: *mut allocator<PairUsizePairConstItem>, pair: *mut PairUsizePairConstItem) {
+        NodeHashMapPolicy::delete_element(alloc_, pair)
+    }
+}
+
+impl
+    Apply<
+        *mut EqualElementUsizePair,
+        *mut PairUsizePairConstItem,
+        bool,
+        EqualElementUsizePair,
+        *mut PairUsizePairConstItem,
+    > for NodeHashMapPolicy
+{
+    #[inline(always)]
+    unsafe fn apply(f: *mut EqualElementUsizePair, args: *mut PairUsizePairConstItem) -> bool {
+        NodeHashMapPolicy::apply_usize_pair_equal_element(f, args)
+    }
+}
+
+impl
+    Apply<
+        *mut HashElementUsizePairHash,
+        *mut PairUsizePairConstItem,
+        usize,
+        HashElementUsizePairHash,
+        *mut PairUsizePairConstItem,
+    > for NodeHashMapPolicy
+{
+    #[inline(always)]
+    unsafe fn apply(f: *mut HashElementUsizePairHash, args: *mut PairUsizePairConstItem) -> usize {
+        NodeHashMapPolicy::apply_usize_pair_hash_hash_element(f, args)
+    }
 }

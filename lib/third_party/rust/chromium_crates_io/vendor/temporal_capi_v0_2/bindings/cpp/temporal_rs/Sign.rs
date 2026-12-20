@@ -2,34 +2,34 @@
 
 use crate::imports::abort;
 
-pub type capi_Sign = i32;
-pub const Sign_Positive: capi_Sign = 1;
-pub const Sign_Zero: capi_Sign = 0;
-pub const Sign_Negative: capi_Sign = -1;
+pub type Sign = i32;
+pub const SIGN_POSITIVE: Sign = 1;
+pub const SIGN_ZERO: Sign = 0;
+pub const SIGN_NEGATIVE: Sign = -1;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_Sign {
-    pub value: Sign_Value,
+pub struct TemporalRsSign {
+    pub value: SignValue,
 }
 
-pub type Sign_Value = i32;
-impl temporal_rs_Sign {
-    pub const Positive: Sign_Value = 1;
-    pub const Zero: Sign_Value = 0;
-    pub const Negative: Sign_Value = -1;
+pub type SignValue = i32;
+impl TemporalRsSign {
+    pub const POSITIVE: SignValue = 1;
+    pub const ZERO: SignValue = 0;
+    pub const NEGATIVE: SignValue = -1;
 
     /// Implicit conversions between enum and ::Value
     #[inline]
-    pub unsafe fn new(v: Sign_Value) -> Self { Self { value: v } }
+    pub unsafe fn new(v: SignValue) -> Self { Self { value: v } }
 
     #[inline]
-    pub unsafe fn to_Value(self) -> Sign_Value { self.value }
+    pub unsafe fn to_sign_value(self) -> SignValue { self.value }
 
     #[inline]
-    pub unsafe fn FromFFI(c_enum: capi_Sign) -> Self {
+    pub unsafe fn from_ffi(c_enum: Sign) -> Self {
         match c_enum {
-            Sign_Positive | Sign_Zero | Sign_Negative => Self::new(c_enum),
+            SIGN_POSITIVE | SIGN_ZERO | SIGN_NEGATIVE => Self::new(c_enum),
             _ => abort(),
         }
     }

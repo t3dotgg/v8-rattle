@@ -4,179 +4,97 @@
 //
 // From src/base/vlq.h
 
-use crate::lib::__vector::vector::vector_JsType;
-use crate::src::codegen::reloc_info::{
-    RelocInfoWriter_WriteLongPCJump_Lambda, RelocIteratorBase_AdvanceReadLongPCJump_Lambda,
-};
-use crate::src::deoptimizer::frame_translation_builder::{SignedOperand_WriteVLQ_Lambda, UnsignedOperand_WriteVLQ_Lambda};
+use crate::lib::vector::VectorWasmType;
+use crate::src::deoptimizer::frame_translation_builder::SignedOperandWriteVLQClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::vlq::VLQEncodeClosure;
 
-pub const kContinueShift: u32 = 7;
+pub const CONTINUE_SHIFT: u32 = 7;
 
-pub const kContinueBit: u32 = (1i32 << kContinueShift) as u32;
+pub const CONTINUE_BIT: u32 = (1i32 << CONTINUE_SHIFT) as u32;
 
-pub const kDataMask: u32 = kContinueBit - 1;
+pub const DATA_MASK: u32 = CONTINUE_BIT - 1;
 
 /// Encodes an unsigned value using variable-length encoding and stores it using
 /// the passed process_byte function.
 #[inline]
-pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_afc6c(
-    process_byte: *mut VLQEncodeUnsigned_allocator_u8_Lambda,
-    mut value: u32,
-) {
+pub unsafe fn vlq_encode_unsigned<Function: Copy>(process_byte: *mut Function, mut value: u32)
+where
+    Function: Call,
+{
     // Write as many bytes as necessary to encode the value, with 7 bits of data
     // per byte (leaving space for one continuation bit).
     'write_one_byte: {
-        if value < (1i32 << kContinueShift) as u32 {
+        if value < (1i32 << CONTINUE_SHIFT) as u32 {
             break 'write_one_byte;
         }
         'write_two_bytes: {
-            if value < (1i32 << (2 * kContinueShift)) as u32 {
+            if value < (1i32 << (2 * CONTINUE_SHIFT)) as u32 {
                 break 'write_two_bytes;
             }
             'write_three_bytes: {
-                if value < (1i32 << (3 * kContinueShift)) as u32 {
+                if value < (1i32 << (3 * CONTINUE_SHIFT)) as u32 {
                     break 'write_three_bytes;
                 }
                 'write_four_bytes: {
-                    if value < (1i32 << (4 * kContinueShift)) as u32 {
+                    if value < (1i32 << (4 * CONTINUE_SHIFT)) as u32 {
                         break 'write_four_bytes;
                     }
-                    VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value >>= kContinueShift;
+                    <Function as Call>::call(process_byte, (value | CONTINUE_BIT) as u8);
+                    value >>= CONTINUE_SHIFT;
                 }
-                VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value >>= kContinueShift;
+                <Function as Call>::call(process_byte, (value | CONTINUE_BIT) as u8);
+                value >>= CONTINUE_SHIFT;
             }
-            VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value >>= kContinueShift;
+            <Function as Call>::call(process_byte, (value | CONTINUE_BIT) as u8);
+            value >>= CONTINUE_SHIFT;
         }
-        VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value >>= kContinueShift;
+        <Function as Call>::call(process_byte, (value | CONTINUE_BIT) as u8);
+        value >>= CONTINUE_SHIFT;
     }
     // The last value written doesn't need a continuation bit.
-    VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, value as u8);
+    <Function as Call>::call(process_byte, value as u8);
 }
 
 #[inline]
-pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_86be7(
-    process_byte: *mut RelocInfoWriter_WriteLongPCJump_Lambda,
-    mut value: u32,
-) {
+pub unsafe fn vlq_encode_unsigned_write_vlq_closure(process_byte: *mut SignedOperandWriteVLQClosure, mut value: u32) {
     // Write as many bytes as necessary to encode the value, with 7 bits of data
     // per byte (leaving space for one continuation bit).
     'write_one_byte: {
-        if value < (1i32 << kContinueShift) as u32 {
+        if value < (1i32 << CONTINUE_SHIFT) as u32 {
             break 'write_one_byte;
         }
         'write_two_bytes: {
-            if value < (1i32 << (2 * kContinueShift)) as u32 {
+            if value < (1i32 << (2 * CONTINUE_SHIFT)) as u32 {
                 break 'write_two_bytes;
             }
             'write_three_bytes: {
-                if value < (1i32 << (3 * kContinueShift)) as u32 {
+                if value < (1i32 << (3 * CONTINUE_SHIFT)) as u32 {
                     break 'write_three_bytes;
                 }
                 'write_four_bytes: {
-                    if value < (1i32 << (4 * kContinueShift)) as u32 {
+                    if value < (1i32 << (4 * CONTINUE_SHIFT)) as u32 {
                         break 'write_four_bytes;
                     }
-                    RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value >>= kContinueShift;
+                    SignedOperandWriteVLQClosure::call(process_byte, (value | CONTINUE_BIT) as u8);
+                    value >>= CONTINUE_SHIFT;
                 }
-                RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value >>= kContinueShift;
+                SignedOperandWriteVLQClosure::call(process_byte, (value | CONTINUE_BIT) as u8);
+                value >>= CONTINUE_SHIFT;
             }
-            RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value >>= kContinueShift;
+            SignedOperandWriteVLQClosure::call(process_byte, (value | CONTINUE_BIT) as u8);
+            value >>= CONTINUE_SHIFT;
         }
-        RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value >>= kContinueShift;
+        SignedOperandWriteVLQClosure::call(process_byte, (value | CONTINUE_BIT) as u8);
+        value >>= CONTINUE_SHIFT;
     }
     // The last value written doesn't need a continuation bit.
-    RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, value as u8);
+    SignedOperandWriteVLQClosure::call(process_byte, value as u8);
 }
 
 #[inline]
-pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_22ef4(
-    process_byte: *mut UnsignedOperand_WriteVLQ_Lambda,
-    mut value: u32,
-) {
-    // Write as many bytes as necessary to encode the value, with 7 bits of data
-    // per byte (leaving space for one continuation bit).
-    'write_one_byte: {
-        if value < (1i32 << kContinueShift) as u32 {
-            break 'write_one_byte;
-        }
-        'write_two_bytes: {
-            if value < (1i32 << (2 * kContinueShift)) as u32 {
-                break 'write_two_bytes;
-            }
-            'write_three_bytes: {
-                if value < (1i32 << (3 * kContinueShift)) as u32 {
-                    break 'write_three_bytes;
-                }
-                'write_four_bytes: {
-                    if value < (1i32 << (4 * kContinueShift)) as u32 {
-                        break 'write_four_bytes;
-                    }
-                    UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value >>= kContinueShift;
-                }
-                UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value >>= kContinueShift;
-            }
-            UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value >>= kContinueShift;
-        }
-        UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value >>= kContinueShift;
-    }
-    // The last value written doesn't need a continuation bit.
-    UnsignedOperand_WriteVLQ_Lambda::call(process_byte, value as u8);
-}
-
-#[inline]
-pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_f1b46(
-    process_byte: *mut SignedOperand_WriteVLQ_Lambda,
-    mut value: u32,
-) {
-    // Write as many bytes as necessary to encode the value, with 7 bits of data
-    // per byte (leaving space for one continuation bit).
-    'write_one_byte: {
-        if value < (1i32 << kContinueShift) as u32 {
-            break 'write_one_byte;
-        }
-        'write_two_bytes: {
-            if value < (1i32 << (2 * kContinueShift)) as u32 {
-                break 'write_two_bytes;
-            }
-            'write_three_bytes: {
-                if value < (1i32 << (3 * kContinueShift)) as u32 {
-                    break 'write_three_bytes;
-                }
-                'write_four_bytes: {
-                    if value < (1i32 << (4 * kContinueShift)) as u32 {
-                        break 'write_four_bytes;
-                    }
-                    SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value >>= kContinueShift;
-                }
-                SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value >>= kContinueShift;
-            }
-            SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value >>= kContinueShift;
-        }
-        SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value >>= kContinueShift;
-    }
-    // The last value written doesn't need a continuation bit.
-    SignedOperand_WriteVLQ_Lambda::call(process_byte, value as u8);
-}
-
-#[inline]
-pub unsafe fn VLQConvertToUnsigned(value: i32) -> u32 {
-    // This wouldn't handle kMinInt correctly if it ever encountered it.
+pub unsafe fn vlq_convert_to_unsigned(value: i32) -> u32 {
+    // This wouldn't handle MIN_INT correctly if it ever encountered it.
     let is_negative = value < 0;
     // Encode sign in least significant bit.
     let bits = ((if is_negative { value.wrapping_neg() } else { value } << 1) | is_negative as i32) as u32;
@@ -186,66 +104,64 @@ pub unsafe fn VLQConvertToUnsigned(value: i32) -> u32 {
 /// Encodes value using variable-length encoding and stores it using the passed
 /// process_byte function.
 #[inline]
-pub unsafe fn VLQEncode_Lambda(process_byte: *mut SignedOperand_WriteVLQ_Lambda, value: i32) {
-    let bits = VLQConvertToUnsigned(value);
-    base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_f1b46(process_byte, bits);
+pub unsafe fn vlq_encode(process_byte: *mut SignedOperandWriteVLQClosure, value: i32) {
+    let bits = vlq_convert_to_unsigned(value);
+    vlq_encode_unsigned_write_vlq_closure(process_byte, bits);
 }
 
-/// Wrapper of VLQEncodeUnsigned for std::vector backed storage containers.
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self, value: u8);
+}
+
+#[cfg(feature = "unittests")]
+impl Call for VLQEncodeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, value: u8) { VLQEncodeClosure::call(this, value) }
+}
+
+/// Wrapper of vlq_encode_unsigned for std::vector backed storage containers.
 #[inline]
-pub unsafe fn VLQEncodeUnsigned_allocator_u8(data: *mut vector_JsType, value: u32) {
-    base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_afc6c(&mut VLQEncodeUnsigned_allocator_u8_Lambda { data }, value);
+pub unsafe fn vlq_encode_unsigned_u8(data: *mut VectorWasmType, value: u32) {
+    vlq_encode_unsigned::<VLQEncodeUnsignedClosure>(&mut VLQEncodeUnsignedClosure { data }, value);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VLQEncodeUnsigned_allocator_u8_Lambda {
-    pub data: *mut vector_JsType,
+pub struct VLQEncodeUnsignedClosure {
+    pub data: *mut VectorWasmType,
 }
 
-impl VLQEncodeUnsigned_allocator_u8_Lambda {
+impl VLQEncodeUnsignedClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_6a5d9((*this).data, value); }
+    pub unsafe fn call(this: *const Self, value: u8) { VectorWasmType::push_back_3((*this).data, value); }
+}
+
+impl Call for VLQEncodeUnsignedClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, value: u8) { VLQEncodeUnsignedClosure::call(this, value) }
 }
 
 /// Decodes a variable-length encoded unsigned value from bytes returned by
 /// successive calls to the given function.
 #[inline]
-pub unsafe fn VLQDecodeUnsigned_Lambda_Lambda_ref_80(get_next: *mut VLQDecodeUnsigned_Lambda_101) -> u32 {
-    let mut cur_byte = VLQDecodeUnsigned_Lambda_101::call(get_next);
+pub unsafe fn vlq_decode_unsigned<GetNextFunction: Copy>(get_next: *mut GetNextFunction) -> u32
+where
+    GetNextFunction: Call_2,
+{
+    let mut cur_byte = <GetNextFunction as Call_2>::call(get_next);
     // Single byte fast path; no need to mask.
-    if cur_byte as u32 <= kDataMask {
+    if cur_byte as u32 <= DATA_MASK {
         return cur_byte as u32;
     }
-    let mut bits = cur_byte as u32 & kDataMask;
-    let mut shift = kContinueShift as i32;
+    let mut bits = cur_byte as u32 & DATA_MASK;
+    let mut shift = CONTINUE_SHIFT as i32;
     while shift <= 32 {
-        cur_byte = VLQDecodeUnsigned_Lambda_101::call(get_next);
-        bits |= (cur_byte as u32 & kDataMask).wrapping_shl(shift as u32);
-        if cur_byte as u32 <= kDataMask {
+        cur_byte = <GetNextFunction as Call_2>::call(get_next);
+        bits |= (cur_byte as u32 & DATA_MASK).wrapping_shl(shift as u32);
+        if cur_byte as u32 <= DATA_MASK {
             break;
         }
-        shift = shift.wrapping_add(kContinueShift as i32);
-    }
-    bits
-}
-
-#[inline]
-pub unsafe fn VLQDecodeUnsigned<T: Copy>(get_next: *mut RelocIteratorBase_AdvanceReadLongPCJump_Lambda<T>) -> u32 {
-    let mut cur_byte = RelocIteratorBase_AdvanceReadLongPCJump_Lambda::<T>::call(get_next);
-    // Single byte fast path; no need to mask.
-    if cur_byte as u32 <= kDataMask {
-        return cur_byte as u32;
-    }
-    let mut bits = cur_byte as u32 & kDataMask;
-    let mut shift = kContinueShift as i32;
-    while shift <= 32 {
-        cur_byte = RelocIteratorBase_AdvanceReadLongPCJump_Lambda::<T>::call(get_next);
-        bits |= (cur_byte as u32 & kDataMask).wrapping_shl(shift as u32);
-        if cur_byte as u32 <= kDataMask {
-            break;
-        }
-        shift = shift.wrapping_add(kContinueShift as i32);
+        shift = shift.wrapping_add(CONTINUE_SHIFT as i32);
     }
     bits
 }
@@ -254,8 +170,8 @@ pub unsafe fn VLQDecodeUnsigned<T: Copy>(get_next: *mut RelocIteratorBase_Advanc
 /// starting at data_start + index, updating index to where the next encoded
 /// value starts.
 #[inline]
-pub unsafe fn VLQDecodeUnsigned_u8_ptr(mut data_start: *const u8, mut index: *mut i32) -> u32 {
-    VLQDecodeUnsigned_Lambda_Lambda_ref_80(&mut VLQDecodeUnsigned_Lambda_101 {
+pub unsafe fn vlq_decode_unsigned_str(mut data_start: *const u8, mut index: *mut i32) -> u32 {
+    vlq_decode_unsigned::<VLQDecodeUnsignedClosure>(&mut VLQDecodeUnsignedClosure {
         data_start: &raw mut data_start,
         index: &raw mut index,
     })
@@ -263,27 +179,36 @@ pub unsafe fn VLQDecodeUnsigned_u8_ptr(mut data_start: *const u8, mut index: *mu
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VLQDecodeUnsigned_Lambda_101 {
+pub struct VLQDecodeUnsignedClosure {
     pub data_start: *mut *const u8,
     pub index: *mut *mut i32,
 }
 
-impl VLQDecodeUnsigned_Lambda_101 {
+impl VLQDecodeUnsignedClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> u8 {
         *(*(*this).data_start).offset({
-            let v_1 = **(*this).index;
-            **(*this).index = v_1.wrapping_add(1);
-            v_1
+            let v = **(*this).index;
+            **(*this).index = v.wrapping_add(1);
+            v
         } as isize)
     }
+}
+
+pub trait Call_2: Sized {
+    unsafe fn call(this: *const Self) -> u8;
+}
+
+impl Call_2 for VLQDecodeUnsignedClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> u8 { VLQDecodeUnsignedClosure::call(this) }
 }
 
 /// Decodes a variable-length encoded value stored in contiguous memory starting
 /// at data_start + index, updating index to where the next encoded value starts.
 #[inline]
-pub unsafe fn VLQDecode(data_start: *const u8, index: *mut i32) -> i32 {
-    let bits = VLQDecodeUnsigned_u8_ptr(data_start, index);
+pub unsafe fn vlq_decode(data_start: *const u8, index: *mut i32) -> i32 {
+    let bits = vlq_decode_unsigned_str(data_start, index);
     let is_negative = (bits & 1) == 1;
     let result = (bits >> 1) as i32;
     if is_negative { -result } else { result }

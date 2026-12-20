@@ -10,8 +10,8 @@ use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::Object;
 use crate::include::v8_wasm::WasmModuleObject;
-use crate::lib::__memory::unique_ptr::unique_ptr_SharedObjectConveyorHandles;
-use crate::src::api::api::{ValueDeserializer_PrivateData, ValueSerializer_PrivateData};
+use crate::lib::memory::UniquePtrSharedObjectConveyorHandles;
+use crate::src::api::api::{ValueDeserializerPrivateData, ValueSerializerPrivateData};
 
 /// *
 /// A move-only class for managing the lifetime of shared value conveyors used
@@ -25,12 +25,12 @@ use crate::src::api::api::{ValueDeserializer_PrivateData, ValueSerializer_Privat
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedValueConveyor {
-    pub private_: unique_ptr_SharedObjectConveyorHandles,
+    pub private: UniquePtrSharedObjectConveyorHandles,
 }
 
 impl rt::Destroy for SharedValueConveyor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SharedValueConveyor) { SharedValueConveyor::dtor(this) }
+    unsafe fn destroy(this: *mut SharedValueConveyor) { SharedValueConveyor::destroy(this) }
 }
 
 /// *
@@ -39,80 +39,83 @@ impl rt::Destroy for SharedValueConveyor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializer {
-    pub private_: *mut ValueSerializer_PrivateData,
-}
-
-impl rt::Destroy for ValueSerializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ValueSerializer) { ValueSerializer::dtor(this) }
+    pub private: *mut ValueSerializerPrivateData,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueSerializer_Delegate_vtable {
-    pub destroy: unsafe fn(*mut ValueSerializer_Delegate),
-    pub delete: unsafe fn(*mut ValueSerializer_Delegate),
-    pub ThrowDataCloneError: unsafe fn(*mut ValueSerializer_Delegate, usize),
-    pub HasCustomHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate) -> bool,
-    pub IsHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<bool>,
-    pub WriteHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<bool>,
-    pub GetSharedArrayBufferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<u32>,
-    pub GetWasmModuleTransferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<u32>,
-    pub AdoptSharedValueConveyor:
-        unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, *mut SharedValueConveyor) -> bool,
-    pub ReallocateBufferMemory:
-        unsafe fn(*mut ValueSerializer_Delegate, *mut rt::c_void, usize, *mut usize) -> *mut rt::c_void,
-    pub FreeBufferMemory: unsafe fn(*mut ValueSerializer_Delegate, *mut rt::c_void),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueSerializer_Delegate {
+pub struct ValueSerializerDelegate {
     pub vptr: *const rt::Table,
 }
 
-pub static ValueSerializer_Delegate_VTABLE: rt::Const<(rt::VTable<ValueSerializer_Delegate_vtable>,)> =
+impl ValueSerializerDelegate {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueSerializerDelegateVtable {
+    pub destroy: unsafe fn(*mut ValueSerializerDelegate),
+    pub delete: unsafe fn(*mut ValueSerializerDelegate),
+    pub throw_data_clone_error: unsafe fn(*mut ValueSerializerDelegate, usize),
+    pub has_custom_host_object: unsafe fn(*mut ValueSerializerDelegate, *mut Isolate) -> bool,
+    pub is_host_object: unsafe fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> Maybe<bool>,
+    pub write_host_object: unsafe fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> Maybe<bool>,
+    pub get_shared_array_buffer_id: unsafe fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> Maybe<u32>,
+    pub get_wasm_module_transfer_id: unsafe fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> Maybe<u32>,
+    pub adopt_shared_value_conveyor:
+        unsafe fn(*mut ValueSerializerDelegate, *mut Isolate, *mut SharedValueConveyor) -> bool,
+    pub reallocate_buffer_memory:
+        unsafe fn(*mut ValueSerializerDelegate, *mut rt::c_void, usize, *mut usize) -> *mut rt::c_void,
+    pub free_buffer_memory: unsafe fn(*mut ValueSerializerDelegate, *mut rt::c_void),
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SharedImmutableArrayBufferMode {
+    Disabled,
+    Enabled,
+}
+
+impl ValueSerializerDelegate {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const VALUE_SERIALIZER_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+pub static VALUE_SERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueSerializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ValueSerializer_Delegate_vtable {
-            destroy: ValueSerializer_Delegate::dtor,
+        slots: ValueSerializerDelegateVtable {
+            destroy: ValueSerializerDelegate::destroy,
             delete: |p0| unsafe {
-                ValueSerializer_Delegate::dtor(p0);
+                ValueSerializerDelegate::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            ThrowDataCloneError: |p0, p1| rt::pure_virtual(),
-            HasCustomHostObject: ValueSerializer_Delegate::HasCustomHostObject,
-            IsHostObject: |p0, p1, p2| unsafe { ValueSerializer_Delegate::IsHostObject(p0, p1, rt::same_bytes(p2)) },
-            WriteHostObject: |p0, p1, p2| unsafe {
-                ValueSerializer_Delegate::WriteHostObject(p0, p1, rt::same_bytes(p2))
+            throw_data_clone_error: |p0, p1| rt::pure_virtual(),
+            has_custom_host_object: ValueSerializerDelegate::has_custom_host_object,
+            is_host_object: |p0, p1, p2| unsafe { ValueSerializerDelegate::is_host_object(p0, p1, rt::same_bytes(p2)) },
+            write_host_object: |p0, p1, p2| unsafe {
+                ValueSerializerDelegate::write_host_object(p0, p1, rt::same_bytes(p2))
             },
-            GetSharedArrayBufferId: |p0, p1, p2| unsafe {
-                ValueSerializer_Delegate::GetSharedArrayBufferId(p0, p1, rt::same_bytes(p2))
+            get_shared_array_buffer_id: |p0, p1, p2| unsafe {
+                ValueSerializerDelegate::get_shared_array_buffer_id(p0, p1, rt::same_bytes(p2))
             },
-            GetWasmModuleTransferId: |p0, p1, p2| unsafe {
-                ValueSerializer_Delegate::GetWasmModuleTransferId(p0, p1, rt::same_bytes(p2))
+            get_wasm_module_transfer_id: |p0, p1, p2| unsafe {
+                ValueSerializerDelegate::get_wasm_module_transfer_id(p0, p1, rt::same_bytes(p2))
             },
-            AdoptSharedValueConveyor: ValueSerializer_Delegate::AdoptSharedValueConveyor,
-            ReallocateBufferMemory: ValueSerializer_Delegate::ReallocateBufferMemory,
-            FreeBufferMemory: ValueSerializer_Delegate::FreeBufferMemory,
+            adopt_shared_value_conveyor: ValueSerializerDelegate::adopt_shared_value_conveyor,
+            reallocate_buffer_memory: ValueSerializerDelegate::reallocate_buffer_memory,
+            free_buffer_memory: ValueSerializerDelegate::free_buffer_memory,
         },
     },));
 
-impl ValueSerializer_Delegate {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ValueSerializer_Delegate_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-pub type ValueSerializer_SharedImmutableArrayBufferMode = i32;
-pub mod value_serializer_shared_immutable_array_buffer_mode {
-    pub const kDisabled: i32 = 0;
-    pub const kEnabled: i32 = 1;
+impl rt::Destroy for ValueSerializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ValueSerializer) { ValueSerializer::destroy(this) }
 }
 
 /// *
@@ -121,56 +124,59 @@ pub mod value_serializer_shared_immutable_array_buffer_mode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueDeserializer {
-    pub private_: *mut ValueDeserializer_PrivateData,
-}
-
-impl rt::Destroy for ValueDeserializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ValueDeserializer) { ValueDeserializer::dtor(this) }
+    pub private: *mut ValueDeserializerPrivateData,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueDeserializer_Delegate_vtable {
-    pub destroy: unsafe fn(*mut ValueDeserializer_Delegate),
-    pub delete: unsafe fn(*mut ValueDeserializer_Delegate),
-    pub ReadHostObject: unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate) -> MaybeLocal<Object>,
-    pub GetWasmModuleFromId:
-        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal<WasmModuleObject>,
-    pub GetSharedArrayBufferFromId:
-        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal<SharedArrayBuffer>,
-    pub GetSharedValueConveyor: unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate) -> *const SharedValueConveyor,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueDeserializer_Delegate {
+pub struct ValueDeserializerDelegate {
     pub vptr: *const rt::Table,
 }
 
-pub static ValueDeserializer_Delegate_VTABLE: rt::Const<(rt::VTable<ValueDeserializer_Delegate_vtable>,)> =
+impl ValueDeserializerDelegate {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueDeserializerDelegateVtable {
+    pub destroy: unsafe fn(*mut ValueDeserializerDelegate),
+    pub delete: unsafe fn(*mut ValueDeserializerDelegate),
+    pub read_host_object: unsafe fn(*mut ValueDeserializerDelegate, *mut Isolate) -> MaybeLocal<Object>,
+    pub get_wasm_module_from_id:
+        unsafe fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> MaybeLocal<WasmModuleObject>,
+    pub get_shared_array_buffer_from_id:
+        unsafe fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> MaybeLocal<SharedArrayBuffer>,
+    pub get_shared_value_conveyor:
+        unsafe fn(*mut ValueDeserializerDelegate, *mut Isolate) -> *const SharedValueConveyor,
+}
+
+impl ValueDeserializerDelegate {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const VALUE_DESERIALIZER_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+pub static VALUE_DESERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueDeserializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ValueDeserializer_Delegate_vtable {
-            destroy: ValueDeserializer_Delegate::dtor,
+        slots: ValueDeserializerDelegateVtable {
+            destroy: ValueDeserializerDelegate::destroy,
             delete: |p0| unsafe {
-                ValueDeserializer_Delegate::dtor(p0);
+                ValueDeserializerDelegate::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            ReadHostObject: ValueDeserializer_Delegate::ReadHostObject,
-            GetWasmModuleFromId: ValueDeserializer_Delegate::GetWasmModuleFromId,
-            GetSharedArrayBufferFromId: ValueDeserializer_Delegate::GetSharedArrayBufferFromId,
-            GetSharedValueConveyor: ValueDeserializer_Delegate::GetSharedValueConveyor,
+            read_host_object: ValueDeserializerDelegate::read_host_object,
+            get_wasm_module_from_id: ValueDeserializerDelegate::get_wasm_module_from_id,
+            get_shared_array_buffer_from_id: ValueDeserializerDelegate::get_shared_array_buffer_from_id,
+            get_shared_value_conveyor: ValueDeserializerDelegate::get_shared_value_conveyor,
         },
     },));
 
-impl ValueDeserializer_Delegate {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ValueDeserializer_Delegate_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+impl rt::Destroy for ValueDeserializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ValueDeserializer) { ValueDeserializer::destroy(this) }
 }

@@ -4,85 +4,17 @@
 //
 // From src/objects/arguments-inl.h, src/objects/arguments.h
 
-use crate::src::common::globals::{RelaxedLoadTag, kTaggedSize};
+use crate::src::common::globals::{RelaxedLoadTag, TAGGED_SIZE};
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::TaggedArrayBase_bd90;
+use crate::src::objects::fixed_array::TaggedArrayBaseSloppyArgumentsElements;
 use crate::src::objects::heap_object::AllocationWitness;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_803d, Tagged_Union_Smi_Hole, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_7e2d, TaggedMember_Union_Smi_Hole};
+use crate::src::objects::tagged::{Tagged, TaggedFixedArrayUnionNumberDictionary, TaggedSmiUnionHole};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberFixedArray, TaggedMemberSmiHole};
 use rt::offset_of;
-
-impl AliasedArgumentsEntry {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
-            &raw mut (*this).aliased_context_slot_,
-            Smi::FromInt(aliased_context_slot),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn aliased_context_slot(this: *const Self) -> i32 {
-        (*this).aliased_context_slot_.internal_load_const_f32e3().value()
-    }
-}
-
-impl SloppyArgumentsElements {
-    #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
-        (*this).context_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<Context>, mode: WriteBarrierMode) {
-        <TaggedMember<Context>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).context_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn arguments(this: *const Self) -> Tagged_803d { (*this).arguments_.internal_load_const_f543d() }
-
-    #[inline]
-    pub unsafe fn set_arguments(this: *mut Self, value: Tagged_803d, mode: WriteBarrierMode) {
-        TaggedMember_7e2d::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).arguments_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    /// Returns: Smi|TheHole.
-    #[inline]
-    pub unsafe fn mapped_entries(this: *const Self, index: u32, tag: RelaxedLoadTag) -> Tagged_Union_Smi_Hole {
-        TaggedMember_Union_Smi_Hole::internal_Relaxed_Load_const_9bd37(
-            (Self::objects_const(this) as *const TaggedMember_Union_Smi_Hole).offset(index as isize),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: Tagged_Union_Smi_Hole) {
-        TaggedMember_Union_Smi_Hole::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            (Self::objects(this) as *mut TaggedMember_Union_Smi_Hole).offset(index as isize),
-            &raw mut (*this).base.base.base,
-            value,
-            UPDATE_WRITE_BARRIER,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -91,14 +23,14 @@ pub struct JSArgumentsObject {
 }
 
 impl JSArgumentsObject {
-    pub const kHeaderSize: i32 = size_of::<Self>() as i32;
+    pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 }
 
 /// JSSloppyArgumentsObject is just a JSArgumentsObject with specific initial
 /// map. This initial map adds in-object properties for "length" and "callee".
 /// Shape-style: no own C++ storage; fields live in the parent
 /// JSArgumentsObject's in-object property slots at fixed offsets past
-/// JSArgumentsObject::kHeaderSize.
+/// JSArgumentsObject::HEADER_SIZE.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSSloppyArgumentsObject {
@@ -107,18 +39,18 @@ pub struct JSSloppyArgumentsObject {
 
 impl JSSloppyArgumentsObject {
     /// Slot indices of the in-object properties, relative to the parent's
-    /// kHeaderSize.
-    pub const kLengthSlotIndex: i32 = 0;
+    /// HEADER_SIZE.
+    pub const LENGTH_SLOT_INDEX: i32 = 0;
 
-    pub const kCalleeSlotIndex: i32 = 1;
+    pub const CALLEE_SLOT_INDEX: i32 = 1;
 
-    pub const kInObjectPropertyCount: i32 = 2;
+    pub const IN_OBJECT_PROPERTY_COUNT: i32 = 2;
 
-    pub const kLengthOffset: i32 = JSArgumentsObject::kHeaderSize + Self::kLengthSlotIndex * kTaggedSize;
+    pub const LENGTH_OFFSET: i32 = JSArgumentsObject::HEADER_SIZE + Self::LENGTH_SLOT_INDEX * TAGGED_SIZE;
 
-    pub const kCalleeOffset: i32 = JSArgumentsObject::kHeaderSize + Self::kCalleeSlotIndex * kTaggedSize;
+    pub const CALLEE_OFFSET: i32 = JSArgumentsObject::HEADER_SIZE + Self::CALLEE_SLOT_INDEX * TAGGED_SIZE;
 
-    pub const kSize: i32 = JSArgumentsObject::kHeaderSize + Self::kInObjectPropertyCount * kTaggedSize;
+    pub const SIZE: i32 = JSArgumentsObject::HEADER_SIZE + Self::IN_OBJECT_PROPERTY_COUNT * TAGGED_SIZE;
 }
 
 /// JSStrictArgumentsObject is just a JSArgumentsObject with specific initial
@@ -130,45 +62,124 @@ pub struct JSStrictArgumentsObject {
 }
 
 impl JSStrictArgumentsObject {
-    pub const kLengthSlotIndex: i32 = 0;
+    pub const LENGTH_SLOT_INDEX: i32 = 0;
 
-    pub const kInObjectPropertyCount: i32 = 1;
+    pub const IN_OBJECT_PROPERTY_COUNT: i32 = 1;
 
-    pub const kLengthOffset: i32 = JSArgumentsObject::kHeaderSize + Self::kLengthSlotIndex * kTaggedSize;
+    pub const LENGTH_OFFSET: i32 = JSArgumentsObject::HEADER_SIZE + Self::LENGTH_SLOT_INDEX * TAGGED_SIZE;
 
-    pub const kSize: i32 = JSArgumentsObject::kHeaderSize + Self::kInObjectPropertyCount * kTaggedSize;
+    pub const SIZE: i32 = JSArgumentsObject::HEADER_SIZE + Self::IN_OBJECT_PROPERTY_COUNT * TAGGED_SIZE;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AliasedArgumentsEntry {
     pub base: Struct,
-    pub aliased_context_slot_: TaggedMember<Smi>,
+    pub aliased_context_slot: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsElements {
-    pub base: TaggedArrayBase_bd90,
-    /// length_ / optional_padding_ live in FixedArrayBase.
-    pub context_: TaggedMember<Context>,
-    pub arguments_: TaggedMember_7e2d,
-    pub flexible_array_member_data_: [TaggedMember_Union_Smi_Hole; 0],
+    pub base: TaggedArrayBaseSloppyArgumentsElements,
+    /// length / optional_padding live in FixedArrayBase.
+    pub context: TaggedMember<Context>,
+    pub arguments: TaggedMemberFixedArray,
+    pub flexible_array_member_data: [TaggedMemberSmiHole; 0],
 }
 
 impl SloppyArgumentsElements {
     #[inline]
-    pub unsafe fn OffsetOfDataStart_SloppyArgumentsElements() -> i32 {
-        offset_of!(Self, flexible_array_member_data_) as i32
+    pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
+
+    #[inline]
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMemberSmiHole; 0] {
+        &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Union_Smi_Hole; 0] {
-        &raw const (*this).flexible_array_member_data_
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMemberSmiHole; 0] {
+        &raw mut (*this).flexible_array_member_data
+    }
+}
+
+pub trait OffsetOfDataStart: Sized {
+    unsafe fn offset_of_data_start() -> i32;
+}
+
+impl OffsetOfDataStart for SloppyArgumentsElements {
+    #[inline(always)]
+    unsafe fn offset_of_data_start() -> i32 { SloppyArgumentsElements::offset_of_data_start() }
+}
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, index: T);
+}
+
+impl AliasedArgumentsEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
+        <TaggedMember<Smi>>::construct_from_smi(
+            &raw mut (*this).aliased_context_slot,
+            Smi::from_int(aliased_context_slot),
+        );
+    }
+}
+
+impl Construct<i32> for AliasedArgumentsEntry {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
+        AliasedArgumentsEntry::construct(this, witness, aliased_context_slot)
+    }
+}
+
+impl AliasedArgumentsEntry {
+    #[inline]
+    pub unsafe fn aliased_context_slot(this: *const Self) -> i32 { (*this).aliased_context_slot.load_smi().value() }
+}
+
+impl SloppyArgumentsElements {
+    #[inline]
+    pub unsafe fn context(this: *const Self) -> Tagged<Context> { (*this).context.load() }
+
+    #[inline]
+    pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
+        <TaggedMember<Context>>::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Union_Smi_Hole; 0] {
-        &raw mut (*this).flexible_array_member_data_
+    pub unsafe fn arguments(this: *const Self) -> TaggedFixedArrayUnionNumberDictionary { (*this).arguments.load_2() }
+
+    #[inline]
+    pub unsafe fn set_arguments(this: *mut Self, value: TaggedFixedArrayUnionNumberDictionary, mode: WriteBarrierMode) {
+        TaggedMemberFixedArray::store_heap_object_ptr(
+            &raw mut (*this).arguments,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
+    }
+
+    /// Returns: Smi|TheHole.
+    #[inline]
+    pub unsafe fn mapped_entries(this: *const Self, index: u32, tag: RelaxedLoadTag) -> TaggedSmiUnionHole {
+        TaggedMemberSmiHole::relaxed_load::<TaggedSmiUnionHole>(
+            (Self::objects_const(this) as *const TaggedMemberSmiHole).offset(index as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: TaggedSmiUnionHole) {
+        TaggedMemberSmiHole::store_heap_object_ptr_2(
+            (Self::objects(this) as *mut TaggedMemberSmiHole).offset(index as isize),
+            &raw mut (*this).base.base.base,
+            value,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
     }
 }

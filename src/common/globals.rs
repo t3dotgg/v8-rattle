@@ -4,130 +4,136 @@
 //
 // From src/common/globals.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_internal::{
-    GB, Internals, KB, MB, kApiTaggedSize, kGarbageCollectionReasonMaxValue, kHeapObjectTag,
-    kPtrComprCageBaseAlignment, kSmiShiftSize, kSmiTagSize, kSmiValueSize, kWasmCodePointerTableReservationSize,
+    API_TAGGED_SIZE, GARBAGE_COLLECTION_REASON_MAX_VALUE, GB, HEAP_OBJECT_TAG, Internals, KB, MB,
+    PTR_COMPR_CAGE_BASE_ALIGNMENT, SMI_SHIFT_SIZE, SMI_TAG_SIZE, SMI_VALUE_SIZE,
+    WASM_CODE_POINTER_TABLE_RESERVATION_SIZE,
 };
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::opaque::{AdaptArgumentsTag, GCEpochTag, JSDispatchHandleAliasTag, SharedFlagTag};
-use crate::src::base::flags::{Flags, base_op_or_T_T_62dcf};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::flags;
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::flags::Flags;
+use crate::src::base::hashing::HashValue;
+use crate::src::base::logging::unreachable;
+use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::double::uint64_to_double;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::MixingHashState;
 #[cfg(feature = "v8")]
 use crate::src::base::bit_field::{
-    BitField_u32_0_32_usize, BitField_u32_32_20_usize, BitField_u32_52_11_usize, base_kShift_07636, base_kShift_185f4,
-    base_kShift_615b6,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_32, BIT_FIELD_SHIFT_52, BitFieldU32_0_32, BitFieldU32_32, BitFieldU32_52,
 };
 #[cfg(feature = "v8")]
-use crate::src::base::build_config::kPageSizeBits;
-#[cfg(feature = "v8")]
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::build_config::PAGE_SIZE_BITS;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
+#[cfg(feature = "v8")]
+use crate::src::copies::common::globals::absl_hash_value;
 
 /// Minimum stack size in KB required by compilers.
-pub const kStackSpaceRequiredForCompilation: i32 = 40;
+pub const STACK_SPACE_REQUIRED_FOR_COMPILATION: i32 = 40;
 
 /// In order to emit more efficient stack checks in optimized code,
 /// deoptimization may implicitly exceed the V8 stack limit by this many bytes.
 /// Stack checks in functions with `difference between optimized and unoptimized
 /// stack frame sizes <= slack` can simply emit the simple stack check.
-pub const kStackLimitSlackForDeoptimizationInBytes: i32 = 256;
+pub const STACK_LIMIT_SLACK_FOR_DEOPTIMIZATION_IN_BYTES: i32 = 256;
 
 // Sanity-check, assuming that we aim for a real OS stack size of at least 1MB.
-const _: () = assert!(984 * KB + kStackLimitSlackForDeoptimizationInBytes <= MB);
+const _: () = assert!(984 * KB + STACK_LIMIT_SLACK_FOR_DEOPTIMIZATION_IN_BYTES <= MB);
 
 /// This constant is used for detecting whether the machine has >= 4GB of
 /// physical memory by checking the max old space size.
-pub const kShortBuiltinCallsOldSpaceSizeThreshold: usize = 2 * GB as usize;
+pub const SHORT_BUILTIN_CALLS_OLD_SPACE_SIZE_THRESHOLD: usize = 2 * GB as usize;
 
 // -----------------------------------------------------------------------------
 // Constants
 
-pub const kMaxInt: i32 = 0x7FFFFFFF;
+pub const MAX_INT: i32 = 0x7FFFFFFF;
 
-pub const kMinInt: i32 = i32::MIN;
+pub const MIN_INT: i32 = i32::MIN;
 
-pub const kMaxInt8: i32 = (1 << 7) - 1;
+pub const MAX_INT8: i32 = (1 << 7) - 1;
 
-pub const kMinInt8: i32 = -(1 << 7);
+pub const MIN_INT8: i32 = -(1 << 7);
 
-pub const kMaxUInt8: i32 = (1 << 8) - 1;
+pub const MAX_UINT8: i32 = (1 << 8) - 1;
 
-pub const kMaxInt16: i32 = (1 << 15) - 1;
+pub const MAX_INT16: i32 = (1 << 15) - 1;
 
-pub const kMinInt16: i32 = -(1 << 15);
+pub const MIN_INT16: i32 = -(1 << 15);
 
-pub const kMaxUInt16: i32 = (1 << 16) - 1;
+pub const MAX_UINT16: i32 = (1 << 16) - 1;
 
-pub static kMaxUInt16_: rt::Const<i32> = rt::Const::new(kMaxUInt16);
+pub static MAX_UINT16_STATIC: rt::Const<i32> = rt::Const::new(MAX_UINT16);
 
-pub const kMaxInt31: i32 = kMaxInt / 2;
+pub const MAX_INT31: i32 = MAX_INT / 2;
 
-pub const kMinInt31: i32 = kMinInt / 2;
+pub const MIN_INT31: i32 = MIN_INT / 2;
 
-pub const kMaxUInt32: u32 = 0xFFFF_FFFF;
+pub const MAX_UINT32: u32 = 0xFFFF_FFFF;
 
-pub static kMaxUInt32_: rt::Const<u32> = rt::Const::new(kMaxUInt32);
+pub static MAX_UINT32_STATIC: rt::Const<u32> = rt::Const::new(MAX_UINT32);
 
-pub const kMaxUInt64: usize = 0xFFFF_FFFF_FFFF_FFFF;
+pub const MAX_UINT64: usize = 0xFFFF_FFFF_FFFF_FFFF;
 
-pub static kMaxUInt64_: rt::Const<usize> = rt::Const::new(kMaxUInt64);
+pub static MAX_UINT64_STATIC: rt::Const<usize> = rt::Const::new(MAX_UINT64);
 
-pub const kUInt8Size: i32 = size_of::<u8>() as i32;
+pub const UINT8_SIZE: i32 = size_of::<u8>() as i32;
 
-pub const kByteSize: i32 = 1;
+pub const BYTE_SIZE: i32 = 1;
 
-pub const kCharSize: i32 = size_of::<i8>() as i32;
+pub const CHAR_SIZE: i32 = size_of::<i8>() as i32;
 
 /// NOLINT
-pub const kShortSize: i32 = size_of::<i16>() as i32;
+pub const SHORT_SIZE: i32 = size_of::<i16>() as i32;
 
-pub const kInt16Size: i32 = size_of::<i16>() as i32;
+pub const INT16_SIZE: i32 = size_of::<i16>() as i32;
 
-pub const kUInt16Size: i32 = size_of::<u16>() as i32;
+pub const UINT16_SIZE: i32 = size_of::<u16>() as i32;
 
-pub const kIntSize: i32 = size_of::<i32>() as i32;
+pub const INT_SIZE: i32 = size_of::<i32>() as i32;
 
-pub const kInt32Size: i32 = size_of::<i32>() as i32;
+pub const INT32_SIZE: i32 = size_of::<i32>() as i32;
 
-pub const kUInt32Size: i32 = size_of::<u32>() as i32;
+pub const UINT32_SIZE: i32 = size_of::<u32>() as i32;
 
-pub const kInt64Size: i32 = size_of::<isize>() as i32;
+pub const INT64_SIZE: i32 = size_of::<isize>() as i32;
 
-pub const kUInt64Size: i32 = size_of::<usize>() as i32;
+pub const UINT64_SIZE: i32 = size_of::<usize>() as i32;
 
-pub const kSizetSize: i32 = size_of::<usize>() as i32;
+pub const SIZET_SIZE: i32 = size_of::<usize>() as i32;
 
-pub const kFloat16Size: i32 = size_of::<u16>() as i32;
+pub const FLOAT16_SIZE: i32 = size_of::<u16>() as i32;
 
-pub const kFloatSize: i32 = size_of::<f32>() as i32;
+pub const FLOAT_SIZE: i32 = size_of::<f32>() as i32;
 
-pub const kDoubleSize: i32 = size_of::<f64>() as i32;
+pub const DOUBLE_SIZE: i32 = size_of::<f64>() as i32;
 
-pub const kIntptrSize: i32 = size_of::<isize>() as i32;
+pub const INTPTR_SIZE: i32 = size_of::<isize>() as i32;
 
-pub const kUIntptrSize: i32 = size_of::<usize>() as i32;
+pub const U_INTPTR_SIZE: i32 = size_of::<usize>() as i32;
 
-pub const kSystemPointerSize: i32 = size_of::<*mut rt::c_void>() as i32;
+pub const SYSTEM_POINTER_SIZE: i32 = size_of::<*mut rt::c_void>() as i32;
 
-pub static kSystemPointerSize_: rt::Const<i32> = rt::Const::new(kSystemPointerSize);
+pub static SYSTEM_POINTER_SIZE_STATIC: rt::Const<i32> = rt::Const::new(SYSTEM_POINTER_SIZE);
 
-pub const kSystemPointerHexDigits: i32 = if kSystemPointerSize == 4 { 8 } else { 12 };
+pub const SYSTEM_POINTER_HEX_DIGITS: i32 = if SYSTEM_POINTER_SIZE == 4 { 8 } else { 12 };
 
-pub const kPCOnStackSize: i32 = kSystemPointerSize;
+pub const PC_ON_STACK_SIZE: i32 = SYSTEM_POINTER_SIZE;
 
-pub const kFPOnStackSize: i32 = kSystemPointerSize;
+pub const FP_ON_STACK_SIZE: i32 = SYSTEM_POINTER_SIZE;
 
-pub const kElidedFrameSlots: i32 = kPCOnStackSize / kSystemPointerSize;
+pub const ELIDED_FRAME_SLOTS: i32 = PC_ON_STACK_SIZE / SYSTEM_POINTER_SIZE;
 
-pub const kDoubleSizeLog2: i32 = 3;
+pub const DOUBLE_SIZE_LOG2: i32 = 3;
 
 /// The maximal length of the string representation for a double value.
 /// 1) The max length for values in the scientific notation (e.g.
 /// "-2.2250738585072020E-308"). is 24:
-/// - 17 decimal digits, see base::kBase10MaximalLength (dtoa.h)
+/// - 17 decimal digits, see base::BASE10_MAXIMAL_LENGTH (dtoa.h)
 /// - 1 sign
 /// - 1 decimal point
 /// - 1 E or e
@@ -140,49 +146,49 @@ pub const kDoubleSizeLog2: i32 = 3;
 /// - 1 decimal point
 /// - 5 zeros
 /// - 17 decimal digits
-pub const kMaxDoubleStringLength: i32 = 25;
+pub const MAX_DOUBLE_STRING_LENGTH: i32 = 25;
 
 /// Total wasm code space per engine (i.e. per process) is limited to make
 /// certain attacks that rely on heap spraying harder.
 /// Do not access directly, but via the {--wasm-max-committed-code-mb} flag.
 /// Just below 4GB, such that {kMaxWasmCodeMemory} fits in a 32-bit size_t.
-pub const kMaxCommittedWasmCodeMB: u32 = 4095;
+pub const MAX_COMMITTED_WASM_CODE_MB: u32 = 4095;
 
 /// Use 1024 MB limit for code spaces on other platforms. This is smaller than
 /// the total allowed code space (kMaxWasmCodeMemory) to avoid unnecessarily
 /// big reservations, and to ensure that distances within a code space fit
 /// within a 32-bit signed integer.
-pub const kDefaultMaxWasmCodeSpaceSizeMb: u32 = 1024;
+pub const DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB: u32 = 1024;
 
 /// Align IsolateData to a most common CPU cache line size.
-pub const kIsolateDataAlignment: usize = 64;
+pub const ISOLATE_DATA_ALIGNMENT: usize = 64;
 
-pub const kSystemPointerSizeLog2: i32 = 3;
+pub const SYSTEM_POINTER_SIZE_LOG2: i32 = 3;
 
-pub const kPlatformRequiresCodeRange: bool = true;
+pub const PLATFORM_REQUIRES_CODE_RANGE: bool = true;
 
-pub const kMaximalCodeRangeSize: usize = (512 * MB) as usize;
+pub const MAXIMAL_CODE_RANGE_SIZE: usize = (512 * MB) as usize;
 
 /// OS page.
-pub const kMinExpectedOSPageSize: usize = (4 * KB) as usize;
+pub const MIN_EXPECTED_OS_PAGE_SIZE: usize = (4 * KB) as usize;
 
-pub const kMinimumCodeRangeSize: usize = (64 * MB) as usize;
+pub const MINIMUM_CODE_RANGE_SIZE: usize = (64 * MB) as usize;
 
-pub const kReservedCodeRangePages: usize = 0;
+pub const RESERVED_CODE_RANGE_PAGES: usize = 0;
 
 /// These constants define the total trusted space memory per process.
-pub const kMaximalTrustedRangeSize: usize = (1 * GB) as usize;
+pub const MAXIMAL_TRUSTED_RANGE_SIZE: usize = (1 * GB) as usize;
 
-const _: () = assert!(kSystemPointerSize == 1 << kSystemPointerSizeLog2);
+const _: () = assert!(SYSTEM_POINTER_SIZE == 1 << SYSTEM_POINTER_SIZE_LOG2);
 
 const _: () =
-    assert!(kSystemPointerSize == kInt64Size, "Pointer compression can be enabled only for 64-bit architectures");
+    assert!(SYSTEM_POINTER_SIZE == INT64_SIZE, "Pointer compression can be enabled only for 64-bit architectures");
 
-pub const kTaggedSize: i32 = kInt32Size;
+pub const TAGGED_SIZE: i32 = INT32_SIZE;
 
-pub static kTaggedSize_: rt::Const<i32> = rt::Const::new(kTaggedSize);
+pub static TAGGED_SIZE_STATIC: rt::Const<i32> = rt::Const::new(TAGGED_SIZE);
 
-pub const kTaggedSizeLog2: i32 = 2;
+pub const TAGGED_SIZE_LOG2: i32 = 2;
 
 /// The name used for virtual address space reservations backing the pointer
 /// tables. This name is mostly useful for debugging/inspecting and should be
@@ -190,68 +196,68 @@ pub const kTaggedSizeLog2: i32 = 2;
 /// virtual memory ranges (PR_SET_VMA_ANON_NAME on Linux).
 /// TODO(saelo): It might be nicer to have one name per table type, e.g.
 /// v8-external-pointer-table, v8-trusted-pointer-table, etc.
-pub static kPointerTableAddressSpaceName: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
+pub static POINTER_TABLE_ADDRESS_SPACE_NAME: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
 
 #[cfg(feature = "v8")]
-pub const kNullJSDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
-    StrongAlias::<JSDispatchHandleAliasTag, u32> { value_: 0, _of: std::marker::PhantomData };
+pub const NULL_JS_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
+    StrongAlias::<JSDispatchHandleAliasTag, u32> { value: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static kNullJSDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
-    rt::Const::new(kNullJSDispatchHandle);
+pub static NULL_JS_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(NULL_JS_DISPATCH_HANDLE);
 
-pub const kJSDispatchTableEntrySize: i32 = 32;
+pub const JS_DISPATCH_TABLE_ENTRY_SIZE: i32 = 32;
 
-pub const kJSDispatchTableEntrySizeLog2: i32 = 5;
+pub const JS_DISPATCH_TABLE_ENTRY_SIZE_LOG2: i32 = 5;
 
-pub const kJSDispatchTableReservationSize: usize = (16 * kJSDispatchTableEntrySize * MB) as usize;
+pub const JS_DISPATCH_TABLE_RESERVATION_SIZE: usize = (16 * JS_DISPATCH_TABLE_ENTRY_SIZE * MB) as usize;
 
 /// The maximum number of entries in a JSDispatchTable.
-pub const kMaxJSDispatchEntries: usize = kJSDispatchTableReservationSize / kJSDispatchTableEntrySize as usize;
+pub const MAX_JS_DISPATCH_ENTRIES: usize = JS_DISPATCH_TABLE_RESERVATION_SIZE / JS_DISPATCH_TABLE_ENTRY_SIZE as usize;
 
-pub const kJSDispatchHandleShift: u32 = 8;
+pub const JS_DISPATCH_HANDLE_SHIFT: u32 = 8;
 
 const _: () = assert!(
-    (1i32 << (32 - kJSDispatchHandleShift)) as usize == kMaxJSDispatchEntries,
+    (1i32 << (32 - JS_DISPATCH_HANDLE_SHIFT)) as usize == MAX_JS_DISPATCH_ENTRIES,
     "kJSDispatchTableReservationSize and kJSDispatchEntryHandleShift don't match"
 );
 
-const _: () = assert!(kTaggedSize == 1 << kTaggedSizeLog2);
+const _: () = assert!(TAGGED_SIZE == 1 << TAGGED_SIZE_LOG2);
 
-const _: () = assert!((kTaggedSize == 8) as i32 == false as i32);
+const _: () = assert!((TAGGED_SIZE == 8) as i32 == false as i32);
 
-const _: () = assert!(size_of::<u32>() == kTaggedSize as usize);
+const _: () = assert!(size_of::<u32>() == TAGGED_SIZE as usize);
 
-const _: () = assert!(size_of::<i32>() == kTaggedSize as usize);
+const _: () = assert!(size_of::<i32>() == TAGGED_SIZE as usize);
 
-const _: () = assert!(kTaggedSize == kApiTaggedSize);
+const _: () = assert!(TAGGED_SIZE == API_TAGGED_SIZE);
 
 // To support 8GB heaps, all allocations are aligned to at least 8 bytes.
 
 /// This type defines the raw storage type for external (or off-V8 heap) pointers
 /// stored on V8 heap.
-pub const kExternalPointerSlotSize: i32 = size_of::<u32>() as i32;
+pub const EXTERNAL_POINTER_SLOT_SIZE: i32 = size_of::<u32>() as i32;
 
-const _: () = assert!(kExternalPointerSlotSize == kTaggedSize);
+const _: () = assert!(EXTERNAL_POINTER_SLOT_SIZE == TAGGED_SIZE);
 
 /// The storage type for pointers referring to CppHeap objects stored on the V8
 /// heap.
-pub const kCppHeapPointerSlotSize: i32 = size_of::<u32>() as i32;
+pub const CPP_HEAP_POINTER_SLOT_SIZE: i32 = size_of::<u32>() as i32;
 
-const _: () = assert!(kCppHeapPointerSlotSize as usize == size_of::<u32>());
+const _: () = assert!(CPP_HEAP_POINTER_SLOT_SIZE as usize == size_of::<u32>());
 
 // When the sandbox is enabled, trusted pointers are indices into the trusted
 // pointer table. Otherwise they are regular tagged pointers.
 
-pub const kTrustedPointerSize: i32 = size_of::<u32>() as i32;
+pub const TRUSTED_POINTER_SIZE: i32 = size_of::<u32>() as i32;
 
 /// Pointers between trusted objects use compressed pointers with the trusted
 /// space base when the sandbox is enabled. Otherwise, they are regular tagged
-/// pointers. Either way, they are always kTaggedSize fields.
-pub const kProtectedPointerSize: i32 = kTaggedSize;
+/// pointers. Either way, they are always TAGGED_SIZE fields.
+pub const PROTECTED_POINTER_SIZE: i32 = TAGGED_SIZE;
 
 #[cfg(feature = "v8")]
-pub const kJSDispatchHandleSize: i32 = size_of::<StrongAlias<JSDispatchHandleAliasTag, u32>>() as i32;
+pub const JS_DISPATCH_HANDLE_SIZE: i32 = size_of::<StrongAlias<JSDispatchHandleAliasTag, u32>>() as i32;
 
 /// Dispatch handle constant used as a placeholder. This is currently used by
 /// compilers when generating JS calls. In that case, the actual dispatch handle
@@ -262,36 +268,36 @@ pub const kJSDispatchHandleSize: i32 = size_of::<StrongAlias<JSDispatchHandleAli
 /// dispatch handle directly. We just need to be sure that no GC can happen
 /// between the load of the dispatch handle and the use.
 #[cfg(feature = "v8")]
-pub const kPlaceholderDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
-    StrongAlias::<JSDispatchHandleAliasTag, u32> { value_: 0, _of: std::marker::PhantomData };
+pub const PLACEHOLDER_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
+    StrongAlias::<JSDispatchHandleAliasTag, u32> { value: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static kPlaceholderDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
-    rt::Const::new(kPlaceholderDispatchHandle);
+pub static PLACEHOLDER_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(PLACEHOLDER_DISPATCH_HANDLE);
 
 /// Dispatch handle constant that can be used for direct calls when it is known
 /// that the callee doesn't use the dispatch handle. This is for example the
 /// case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
-pub const kInvalidDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
+pub const INVALID_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
     StrongAlias::<JSDispatchHandleAliasTag, u32> {
-        value_: 0xffffffff << kJSDispatchHandleShift,
+        value: 0xffffffff << JS_DISPATCH_HANDLE_SHIFT,
         _of: std::marker::PhantomData,
     };
 
 #[cfg(feature = "v8")]
-pub static kInvalidDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
-    rt::Const::new(kInvalidDispatchHandle);
+pub static INVALID_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(INVALID_DISPATCH_HANDLE);
 
-pub const kEmbedderDataSlotSize: i32 = 2 * kTaggedSize;
+pub const EMBEDDER_DATA_SLOT_SIZE: i32 = 2 * TAGGED_SIZE;
 
-pub const kEmbedderDataSlotSizeInTaggedSlots: i32 = kEmbedderDataSlotSize / kTaggedSize;
+pub const EMBEDDER_DATA_SLOT_SIZE_IN_TAGGED_SLOTS: i32 = EMBEDDER_DATA_SLOT_SIZE / TAGGED_SIZE;
 
-const _: () = assert!(kEmbedderDataSlotSize >= kSystemPointerSize);
+const _: () = assert!(EMBEDDER_DATA_SLOT_SIZE >= SYSTEM_POINTER_SIZE);
 
-pub const kExternalAllocationSoftLimit: usize = Internals::kExternalAllocationSoftLimit;
+pub const EXTERNAL_ALLOCATION_SOFT_LIMIT: usize = Internals::EXTERNAL_ALLOCATION_SOFT_LIMIT;
 
-pub static kExternalAllocationSoftLimit_: rt::Const<usize> = rt::Const::new(kExternalAllocationSoftLimit);
+pub static EXTERNAL_ALLOCATION_SOFT_LIMIT_STATIC: rt::Const<usize> = rt::Const::new(EXTERNAL_ALLOCATION_SOFT_LIMIT);
 
 /// Maximum object size that gets allocated into regular pages. Objects larger
 /// than that size are allocated in large object space and are never moved in
@@ -301,226 +307,307 @@ pub static kExternalAllocationSoftLimit_: rt::Const<usize> = rt::Const::new(kExt
 ///
 /// Current value: half of the page size.
 #[cfg(feature = "v8")]
-pub const kMaxRegularHeapObjectSize: i32 = 1 << (kPageSizeBits - 1);
+pub const MAX_REGULAR_HEAP_OBJECT_SIZE: i32 = 1 << (PAGE_SIZE_BITS - 1);
 
 #[cfg(feature = "unittests")]
-pub static kMaxRegularHeapObjectSize_: rt::Const<i32> = rt::Const::new(kMaxRegularHeapObjectSize);
+pub static MAX_REGULAR_HEAP_OBJECT_SIZE_STATIC: rt::Const<i32> = rt::Const::new(MAX_REGULAR_HEAP_OBJECT_SIZE);
 
-pub const kBitsPerByte: i32 = 8;
+pub const BITS_PER_BYTE: i32 = 8;
 
-pub const kBitsPerByteLog2: i32 = 3;
+pub const BITS_PER_BYTE_LOG2: i32 = 3;
 
-pub const kBitsPerSystemPointer: i32 = kSystemPointerSize * kBitsPerByte;
+pub const BITS_PER_SYSTEM_POINTER: i32 = SYSTEM_POINTER_SIZE * BITS_PER_BYTE;
 
-pub const kBitsPerSystemPointerLog2: i32 = kSystemPointerSizeLog2 + kBitsPerByteLog2;
+pub const BITS_PER_SYSTEM_POINTER_LOG2: i32 = SYSTEM_POINTER_SIZE_LOG2 + BITS_PER_BYTE_LOG2;
 
-pub const kBitsPerInt: i32 = kIntSize * kBitsPerByte;
+pub const BITS_PER_INT: i32 = INT_SIZE * BITS_PER_BYTE;
 
 /// Quiet NaNs have bits 51 to 62 set, possibly the sign bit, and no
 /// other bits set.
-pub const kQuietNaNMask: usize = 0xfff << 51;
+pub const QUIET_NAN_MASK: usize = 0xfff << 51;
 
-pub static kQuietNaNMask_: rt::Const<usize> = rt::Const::new(kQuietNaNMask);
+pub static QUIET_NAN_MASK_STATIC: rt::Const<usize> = rt::Const::new(QUIET_NAN_MASK);
 
-pub const kOneByteSize: i32 = kCharSize;
+pub const ONE_BYTE_SIZE: i32 = CHAR_SIZE;
 
 /// 128 bit SIMD value size.
-pub const kSimd128Size: i32 = 16;
+pub const SIMD128_SIZE: i32 = 16;
 
 /// Half of 128 bit SIMD value size.
-pub const kSimd128HalfSize: i32 = kSimd128Size / 2;
+pub const SIMD128_HALF_SIZE: i32 = SIMD128_SIZE / 2;
 
 /// 256 bit SIMD value size.
-pub const kSimd256Size: i32 = 32;
+pub const SIMD256_SIZE: i32 = 32;
 
-pub const kContiguousReadOnlyReservationSize: usize = (16 * MB) as usize;
+pub const CONTIGUOUS_READ_ONLY_RESERVATION_SIZE: usize = (16 * MB) as usize;
 
-const _: () = assert!(!kPlatformRequiresCodeRange || kMinimumCodeRangeSize >= (64 * MB) as usize);
+const _: () = assert!(!PLATFORM_REQUIRES_CODE_RANGE || MINIMUM_CODE_RANGE_SIZE >= (64 * MB) as usize);
 
 /// The mask here can be used to check whether any Tagged<T> (cage doesn't matter
 /// here) is contained in RO space as follows:
-///   ((address & kContiguousReadOnlySpaceMask) == 0) => "object in RO space"
-/// See `HeapLayout::InReadOnlySpace()` for usage.
+///   ((address & CONTIGUOUS_READ_ONLY_SPACE_MASK) == 0) => "object in RO space"
+/// See `HeapLayout::in_read_only_space()` for usage.
 ///
 /// E.g., for a 8MiB contiguous region:
 /// ```
-///   0x00000000ffffffff  // (kPtrComprCageBaseAlignment-1)
-/// ^ 0x00000000007fffff  // (kContiguousReadOnlyReservationSize - 1)
-/// = 0x00000000ff800000  // kContiguousReadOnlySpaceMask
+///   0x00000000ffffffff  // (PTR_COMPR_CAGE_BASE_ALIGNMENT-1)
+/// ^ 0x00000000007fffff  // (CONTIGUOUS_READ_ONLY_RESERVATION_SIZE - 1)
+/// = 0x00000000ff800000  // CONTIGUOUS_READ_ONLY_SPACE_MASK
 /// ```
-pub const kContiguousReadOnlySpaceMask: usize =
-    (kPtrComprCageBaseAlignment - 1) ^ (kContiguousReadOnlyReservationSize - 1);
+pub const CONTIGUOUS_READ_ONLY_SPACE_MASK: usize =
+    (PTR_COMPR_CAGE_BASE_ALIGNMENT - 1) ^ (CONTIGUOUS_READ_ONLY_RESERVATION_SIZE - 1);
 
-// -----------------------------------------------------------------------------
-// Declarations for use in both the preparser and the rest of V8.
-
-// The Strict Mode (ECMA-262 5th edition, 4.2.2).
-
-pub type LanguageMode = bool;
-pub mod language_mode {
-    pub const kSloppy: bool = false;
-    pub const kStrict: bool = true;
+impl LanguageMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn language_mode(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub const LanguageModeSize: usize = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LanguageMode {
+    Sloppy,
+    Strict,
+}
+
+pub const LANGUAGE_MODE_SIZE: usize = 2;
 
 #[inline]
 pub unsafe fn hash_value(mode: LanguageMode) -> usize { mode as usize }
 
+impl HashValue for LanguageMode {
+    #[inline(always)]
+    unsafe fn hash_value(mode: Self) -> usize { hash_value(mode) }
+}
+
 #[inline]
-pub unsafe fn LanguageMode2String(mode: LanguageMode) -> *const i8 {
-    match mode as i32 {
-        0 /* kSloppy */ => return c"sloppy".as_ptr(),
-        1 /* kStrict */ => return c"strict".as_ptr(),
-        _ => {}
+pub unsafe fn language_mode2_string(mode: LanguageMode) -> *const i8 {
+    match mode {
+        LanguageMode::Sloppy => c"sloppy".as_ptr(),
+        LanguageMode::Strict => c"strict".as_ptr(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 #[inline]
-pub unsafe fn op_shl_LanguageMode(os: *mut ostream, mode: LanguageMode) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, LanguageMode2String(mode))
+pub unsafe fn print_language_mode(os: *mut basic_ostream, mode: LanguageMode) -> *mut basic_ostream {
+    print_str(os, language_mode2_string(mode))
+}
+
+impl PrintOpcode<LanguageMode> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, mode: LanguageMode) -> Self { print_language_mode(os, mode) }
 }
 
 #[inline]
-pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { language_mode == language_mode::kSloppy }
+pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { matches!(language_mode, LanguageMode::Sloppy) }
 
 #[inline]
-pub unsafe fn is_strict(language_mode: LanguageMode) -> bool { language_mode != language_mode::kSloppy }
+pub unsafe fn is_strict(language_mode: LanguageMode) -> bool { !matches!(language_mode, LanguageMode::Sloppy) }
 
 #[inline]
-pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode { strict_bit }
+pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode {
+    LanguageMode::language_mode(strict_bit as u8)
+}
 
-/// Return kStrict if either of the language modes is kStrict, or kSloppy
+/// Return Strict if either of the language modes is Strict, or Sloppy
 /// otherwise.
 #[inline]
 pub unsafe fn stricter_language_mode(mode1: LanguageMode, mode2: LanguageMode) -> LanguageMode {
-    const { assert!(LanguageModeSize == 2) };
-    mode1 | mode2
+    const { assert!(LANGUAGE_MODE_SIZE == 2) };
+    LanguageMode::language_mode(((mode1 as i32 | mode2 as i32) != 0) as u8)
 }
 
 /// A non-keyed store is of the form a.x = foo or a["x"] = foo whereas
 /// a keyed store is of the form a[expression] = foo.
-pub type StoreOrigin = i32;
-pub mod store_origin {
-    pub const kMaybeKeyed: i32 = 0;
-    pub const kNamed: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StoreOrigin {
+    MaybeKeyed,
+    Named,
 }
 
-pub type TypeofMode = i32;
-pub mod typeof_mode {
-    pub const kInside: i32 = 0;
-    pub const kNotInside: i32 = 1;
+impl TypeofMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn typeof_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub type ContextMode = i32;
-pub mod context_mode {
-    pub const kNoContextCells: i32 = 0;
-    pub const kHasContextCells: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TypeofMode {
+    Inside,
+    NotInside,
 }
 
-/// Whether floating point registers should be saved (and restored).
-pub type SaveFPRegsMode = i32;
-pub mod save_fp_regs_mode {
-    pub const kIgnore: i32 = 0;
-    pub const kSave: i32 = 1;
+impl ContextMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn context_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ContextMode {
+    NoContextCells,
+    HasContextCells,
+}
+
+impl SaveFPRegsMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn save_fp_regs_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SaveFPRegsMode {
+    Ignore,
+    Save,
 }
 
 /// This enum describes the ownership semantics of a trusted pointer.
-pub type TrustedPointerMode = i32;
-pub mod trusted_pointer_mode {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TrustedPointerMode {
     /// A regular reference from one HeapObject to another one through a trusted
     /// pointer, where the referenced object should be kept alive as long as the
     /// referencing object is alive.
-    pub const kStrong: i32 = 0;
+    Strong,
     /// A reference from one HeapObject to another one through a trusted pointer
     /// with custom ownership semantics. Used for example for references from
     /// JSFunctions to Code objects which follow custom weak ownership semantics.
-    pub const kCustom: i32 = 1;
+    Custom,
+}
+
+impl TrustedPointerMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn trusted_pointer_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// Whether arguments are passed on a known stack location or through a
 /// register.
-pub type ArgvMode = i32;
-pub mod argv_mode {
-    pub const kStack: i32 = 0;
-    pub const kRegister: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ArgvMode {
+    Stack,
+    Register,
 }
 
-pub type CallApiCallbackMode = i32;
-pub mod call_api_callback_mode {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallApiCallbackMode {
     /// This version of CallApiCallback used by IC system, it gets additional
     /// target function argument which is used both for stack trace reconstruction
     /// in case exception is thrown inside the callback and for callback
     /// side-effects checking by debugger.
-    pub const kGeneric: i32 = 0;
+    Generic,
     // The following two versions are used for generating calls from optimized
     // code. They don't need to support side effects checking because function
     // will be deoptimized when side effects checking is enabled, and they don't
     // get the target function because it can be reconstructed from the lazy
     // deopt info in case exception is thrown.
-
     /// This version is used for compiling code when Isolate profiling or runtime
     /// call stats is disabled. The code that uses this version must be created
     /// with a dependency on NoProfilingProtector.
-    pub const kOptimizedNoProfiling: i32 = 1;
+    OptimizedNoProfiling,
     /// This version contains a dynamic check for enabled profiler and it supports
     /// runtime call stats.
-    pub const kOptimized: i32 = 2;
+    Optimized,
 }
 
 /// This constant is used to indicate that feedback is embedded in the bytecode
 /// itself.
-pub const kFeedbackIsEmbedded: i32 = -1;
+pub const FEEDBACK_IS_EMBEDDED: i32 = -1;
 
 /// This constant is used as an sentinel value for embedded feedback in
 /// byteocode, indicating an uninitialized state.
-pub const kUninitializedEmbeddedFeedback: i32 = 0;
+pub const UNINITIALIZED_EMBEDDED_FEEDBACK: i32 = 0;
 
 /// The bytecode operand indices for embedded feedback. Unary bytecodes only
 /// have a single operand (the embedded feedback itself), while binary and
 /// compare bytecodes carry the embedded feedback as their second operand.
-pub const kUnaryEmbeddedFeedbackOperandIndex: i32 = 0;
+pub const UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX: i32 = 0;
 
-pub const kEmbeddedFeedbackOperandIndex: i32 = 1;
+pub const EMBEDDED_FEEDBACK_OPERAND_INDEX: i32 = 1;
 
 /// Invalid pointer value used for passing the "not intercepted" result from
 /// CallNamedInterceptorXXXX/CallIndexedInterceptorXXX builtins to caller.
-pub const kNotInterceptedSentinel: u32 = kHeapObjectTag as u32;
+pub const NOT_INTERCEPTED_SENTINEL: u32 = HEAP_OBJECT_TAG as u32;
 
 /// ExtendedMap kinds.
-pub type ExtendedMapKind = u8;
-pub mod extended_map_kind {
-    pub const kJSInterceptorMap: u8 = 0;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExtendedMapKind {
+    JSInterceptorMap,
 }
 
-#[inline]
-pub unsafe fn ExtendedMapKindToString(kind: ExtendedMapKind) -> *const i8 {
-    match kind {
-        extended_map_kind::kJSInterceptorMap => return c"JSInterceptorMap".as_ptr(),
-        _ => {}
+impl ExtendedMapKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn extended_map_kind(number: u8) -> Self {
+        if !matches!(number, 0) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
     }
-    c"<corrupt>".as_ptr()
 }
 
 #[inline]
-pub unsafe fn op_shl_ExtendedMapKind(os: *mut ostream, kind: ExtendedMapKind) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, ExtendedMapKindToString(kind))
+pub unsafe fn extended_map_kind_to_string(kind: ExtendedMapKind) -> *const i8 {
+    match kind {
+        ExtendedMapKind::JSInterceptorMap => c"JSInterceptorMap".as_ptr(),
+    }
+}
+
+#[inline]
+pub unsafe fn print_extended_map_kind(os: *mut basic_ostream, kind: ExtendedMapKind) -> *mut basic_ostream {
+    print_str(os, extended_map_kind_to_string(kind))
+}
+
+impl PrintOpcode<ExtendedMapKind> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, kind: ExtendedMapKind) -> Self { print_extended_map_kind(os, kind) }
 }
 
 /// This constant is used as an undefined value when passing source positions.
-pub const kNoSourcePosition: i32 = -1;
+pub const NO_SOURCE_POSITION: i32 = -1;
 
 /// This constant is used to signal the function entry implicit stack check
 /// bytecode offset.
-pub const kFunctionEntryBytecodeOffset: i32 = -1;
+pub const FUNCTION_ENTRY_BYTECODE_OFFSET: i32 = -1;
 
 /// This constant is used to signal the function exit interrupt budget handling
 /// bytecode offset.
-pub const kFunctionExitBytecodeOffset: i32 = -1;
+pub const FUNCTION_EXIT_BYTECODE_OFFSET: i32 = -1;
 
 /// This constant is used to indicate missing deoptimization information.
-pub const kNoDeoptimizationId: i32 = -1;
+pub const NO_DEOPTIMIZATION_ID: i32 = -1;
 
 /// Deoptimize bailout kind:
 /// - Eager: a check failed in the optimized code and deoptimization happens
@@ -528,71 +615,98 @@ pub const kNoDeoptimizationId: i32 = -1;
 /// - Lazy: the code has been marked as dependent on some assumption which
 ///   is checked elsewhere and can trigger deoptimization the next time the
 ///   code is executed.
-pub type DeoptimizeKind = u8;
-pub mod deoptimize_kind {
-    pub const kEager: u8 = 0;
-    pub const kLazyAfterFastCall: u8 = 1;
-    pub const kLazy: u8 = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DeoptimizeKind {
+    Eager,
+    LazyAfterFastCall,
+    Lazy,
 }
 
-pub const kLastDeoptimizeKind: DeoptimizeKind = deoptimize_kind::kLazy;
-
-pub const kDeoptimizeKindCount: i32 = kLastDeoptimizeKind as i32 + 1;
-
-/// Indicates whether the lookup is related to sloppy-mode block-scoped
-/// function hoisting, and is a synthetic assignment for that.
-pub type LookupHoistingMode = i32;
-pub mod lookup_hoisting_mode {
-    pub const kNormal: i32 = 0;
-    pub const kLegacySloppy: i32 = 1;
+impl DeoptimizeKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn deoptimize_kind(number: u8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-const _: () = assert!(kSmiValueSize <= 32, "Unsupported Smi tagging scheme");
+pub const LAST_DEOPTIMIZE_KIND: DeoptimizeKind = DeoptimizeKind::Lazy;
+
+pub const DEOPTIMIZE_KIND_COUNT: i32 = LAST_DEOPTIMIZE_KIND as i32 + 1;
+
+impl LookupHoistingMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn lookup_hoisting_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LookupHoistingMode {
+    Normal,
+    LegacySloppy,
+}
+
+const _: () = assert!(SMI_VALUE_SIZE <= 32, "Unsupported Smi tagging scheme");
 
 // Smi sign bit position must be 32-bit aligned so we can use sign extension
 // instructions on 64-bit architectures without additional shifts.
-const _: () = assert!((kSmiValueSize + kSmiShiftSize + kSmiTagSize) % 32 == 0, "Unsupported Smi tagging scheme");
+const _: () = assert!((SMI_VALUE_SIZE + SMI_SHIFT_SIZE + SMI_TAG_SIZE) % 32 == 0, "Unsupported Smi tagging scheme");
 
 /// Mask for the sign bit in a smi.
-pub const kSmiSignMask: isize = (1usize << (kSmiValueSize + kSmiShiftSize + kSmiTagSize - 1)) as isize;
+pub const SMI_SIGN_MASK: isize = (1usize << (SMI_VALUE_SIZE + SMI_SHIFT_SIZE + SMI_TAG_SIZE - 1)) as isize;
 
 /// Mask applied to an integer hash so the result fits in a non-negative Smi
-/// payload (safe to pass to Smi::FromInt). One bit narrower than the Smi value
+/// payload (safe to pass to Smi::from_int). One bit narrower than the Smi value
 /// field so the sign bit stays clear. Route Smi-stored integer hashes through
-/// SmiHash32 / SmiHash64 (utils.h) so they all share this mask.
-pub const kSmiHashMask: u32 = ((1usize << (kSmiValueSize - 1)) - 1) as u32;
+/// smi_hash32 / smi_hash64 (utils.h) so they all share this mask.
+pub const SMI_HASH_MASK: u32 = ((1usize << (SMI_VALUE_SIZE - 1)) - 1) as u32;
 
 /// Desired alignment for tagged pointers.
-pub const kObjectAlignmentBits: i32 = kTaggedSizeLog2;
+pub const OBJECT_ALIGNMENT_BITS: i32 = TAGGED_SIZE_LOG2;
 
-pub const kObjectAlignment: isize = (1i32 << kObjectAlignmentBits) as isize;
+pub const OBJECT_ALIGNMENT: isize = (1i32 << OBJECT_ALIGNMENT_BITS) as isize;
 
-pub const kObjectAlignmentMask: isize = kObjectAlignment - 1;
+pub const OBJECT_ALIGNMENT_MASK: isize = OBJECT_ALIGNMENT - 1;
+
+/// Object alignment for 8GB pointer compressed heap.
+pub const OBJECT_ALIGNMENT8_GB_HEAP: isize = 8;
+
+pub const OBJECT_ALIGNMENT8_GB_HEAP_MASK: isize = OBJECT_ALIGNMENT8_GB_HEAP - 1;
 
 /// Desired alignment for system pointers.
-pub const kPointerAlignment: isize = (1i32 << kSystemPointerSizeLog2) as isize;
+pub const POINTER_ALIGNMENT: isize = (1i32 << SYSTEM_POINTER_SIZE_LOG2) as isize;
 
-pub const kPointerAlignmentMask: isize = kPointerAlignment - 1;
+pub const POINTER_ALIGNMENT_MASK: isize = POINTER_ALIGNMENT - 1;
 
 /// Desired alignment for double values.
-pub const kDoubleAlignment: isize = 8;
+pub const DOUBLE_ALIGNMENT: isize = 8;
 
-pub const kDoubleAlignmentMask: isize = kDoubleAlignment - 1;
+pub const DOUBLE_ALIGNMENT_MASK: isize = DOUBLE_ALIGNMENT - 1;
 
 // Desired alignment for generated code is 64 bytes on x64 (to allow 64-bytes
 // loop header alignment) and 32 bytes (to improve cache line utilization) on
 // other architectures.
 
-pub const kCodeAlignmentBits: i32 = 6;
+pub const CODE_ALIGNMENT_BITS: i32 = 6;
 
-pub const kCodeAlignment: isize = (1i32 << kCodeAlignmentBits) as isize;
+pub const CODE_ALIGNMENT: isize = (1i32 << CODE_ALIGNMENT_BITS) as isize;
 
-pub const kWeakHeapObjectMask: usize = 1 << 1;
+pub const WEAK_HEAP_OBJECT_MASK: usize = 1 << 1;
 
 /// The lower 32 bits of the cleared weak reference value is always equal to
-/// the |kClearedWeakHeapObjectLower32| constant but on 64-bit architectures
+/// the |CLEARED_WEAK_HEAP_OBJECT_LOWER32| constant but on 64-bit architectures
 /// the value of the upper 32 bits part may be
-/// 1) zero when pointer compression is disabled or for a kClearedWeakValue
+/// 1) zero when pointer compression is disabled or for a CLEARED_WEAK_VALUE
 ///    constant,
 /// 2) upper 32 bits of the respective cage base when pointer compression is
 ///    enabled (this is useful for detecting cases when a cleared value loaded
@@ -601,35 +715,48 @@ pub const kWeakHeapObjectMask: usize = 1 << 1;
 /// this offset belongs to page header. So, in either case it's enough to
 /// compare only the lower 32 bits of a Tagged<MaybeObject> value in order to
 /// figure out if it's a cleared reference or not.
-pub const kClearedWeakHeapObjectLower32: u32 = 3;
+pub const CLEARED_WEAK_HEAP_OBJECT_LOWER32: u32 = 3;
 
 // Zap-value: The value used for zapping dead objects.
 // Should be a recognizable hex value tagged as a failure.
 
-pub const kClearedFreeMemoryValue: usize = 0;
+pub const CLEARED_FREE_MEMORY_VALUE: usize = 0;
 
-pub const kZapValue: usize = 0xdeadbeedbeadbeef;
+pub const ZAP_VALUE: usize = 0xdeadbeedbeadbeef;
 
-pub const kGlobalHandleZapValue: usize = 0x1baffed00baffedf;
+pub const GLOBAL_HANDLE_ZAP_VALUE: usize = 0x1baffed00baffedf;
 
-pub const kTracedHandleEagerResetZapValue: usize = 0x1beffedaabaffedf;
+pub const TRACED_HANDLE_EAGER_RESET_ZAP_VALUE: usize = 0x1beffedaabaffedf;
 
-pub const kTracedHandleMinorGCResetZapValue: usize = 0x1beffedeebaffedf;
+pub const TRACED_HANDLE_MINOR_GC_RESET_ZAP_VALUE: usize = 0x1beffedeebaffedf;
 
-pub const kTracedHandleMinorGCWeakResetZapValue: usize = 0x1beffed11baffedf;
+pub const TRACED_HANDLE_MINOR_GC_WEAK_RESET_ZAP_VALUE: usize = 0x1beffed11baffedf;
 
-pub const kTracedHandleFullGCResetZapValue: usize = 0x1beffed77baffedf;
+pub const TRACED_HANDLE_FULL_GC_RESET_ZAP_VALUE: usize = 0x1beffed77baffedf;
 
-pub type HeapObjectReferenceType = i32;
-pub mod heap_object_reference_type {
-    pub const WEAK: i32 = 0;
-    pub const STRONG: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapObjectReferenceType {
+    WEAK,
+    STRONG,
 }
 
-pub type ArgumentsType = i32;
-pub mod arguments_type {
-    pub const kRuntime: i32 = 0;
-    pub const kJS: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ArgumentsType {
+    Runtime,
+    JS,
+}
+
+impl ArgumentsType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn arguments_type(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -637,172 +764,227 @@ pub mod arguments_type {
 
 /// NOTE: SpaceIterator depends on AllocationSpace enumeration values being
 /// consecutive.
-pub type AllocationSpace = u32;
-/// Immortal, immovable and immutable objects,
-pub const RO_SPACE: AllocationSpace = 0;
-/// Young generation space for regular objects collected
-/// with Scavenger/MinorMS.
-pub const NEW_SPACE: AllocationSpace = 1;
-/// Old generation regular object space.
-pub const OLD_SPACE: AllocationSpace = 2;
-/// Old generation code object space, marked executable.
-pub const CODE_SPACE: AllocationSpace = 3;
-/// Space shared between multiple isolates. Optional.
-pub const SHARED_SPACE: AllocationSpace = 4;
-/// Space for trusted objects. When the sandbox is enabled,
-/// this space will be located outside of it so that objects in
-/// it cannot directly be corrupted by an attacker.
-pub const TRUSTED_SPACE: AllocationSpace = 5;
-/// Trusted space but for shared objects. Optional.
-pub const SHARED_TRUSTED_SPACE: AllocationSpace = 6;
-/// Young generation large object space.
-pub const NEW_LO_SPACE: AllocationSpace = 7;
-/// Old generation large object space.
-pub const LO_SPACE: AllocationSpace = 8;
-/// Old generation large code object space.
-pub const CODE_LO_SPACE: AllocationSpace = 9;
-/// Space shared between multiple isolates. Optional.
-pub const SHARED_LO_SPACE: AllocationSpace = 10;
-/// Like TRUSTED_SPACE but for shared large objects.
-pub const SHARED_TRUSTED_LO_SPACE: AllocationSpace = 11;
-/// Like TRUSTED_SPACE but for large objects.
-pub const TRUSTED_LO_SPACE: AllocationSpace = 12;
-pub const FIRST_SPACE: AllocationSpace = RO_SPACE;
-pub const LAST_SPACE: AllocationSpace = TRUSTED_LO_SPACE;
-pub const FIRST_MUTABLE_SPACE: AllocationSpace = NEW_SPACE;
-pub const LAST_MUTABLE_SPACE: AllocationSpace = TRUSTED_LO_SPACE;
-pub const FIRST_GROWABLE_PAGED_SPACE: AllocationSpace = OLD_SPACE;
-pub const LAST_GROWABLE_PAGED_SPACE: AllocationSpace = SHARED_TRUSTED_SPACE;
-pub const FIRST_SWEEPABLE_SPACE: AllocationSpace = NEW_SPACE;
-pub const LAST_SWEEPABLE_SPACE: AllocationSpace = SHARED_TRUSTED_SPACE;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationSpace {
+    /// Immortal, immovable and immutable objects,
+    RO_SPACE,
+    /// Young generation space for regular objects collected
+    /// with Scavenger/MinorMS.
+    NEW_SPACE,
+    /// Old generation regular object space.
+    OLD_SPACE,
+    /// Old generation code object space, marked executable.
+    CODE_SPACE,
+    /// Space shared between multiple isolates. Optional.
+    SHARED_SPACE,
+    /// Space for trusted objects. When the sandbox is enabled,
+    /// this space will be located outside of it so that objects in
+    /// it cannot directly be corrupted by an attacker.
+    TRUSTED_SPACE,
+    /// Trusted space but for shared objects. Optional.
+    SHARED_TRUSTED_SPACE,
+    /// Young generation large object space.
+    NEW_LO_SPACE,
+    /// Old generation large object space.
+    LO_SPACE,
+    /// Old generation large code object space.
+    CODE_LO_SPACE,
+    /// Space shared between multiple isolates. Optional.
+    SHARED_LO_SPACE,
+    /// Like TRUSTED_SPACE but for shared large objects.
+    SHARED_TRUSTED_LO_SPACE,
+    /// Like TRUSTED_SPACE but for large objects.
+    TRUSTED_LO_SPACE,
+}
 
-const _: () = assert!(FIRST_SPACE as i32 == 0);
+impl AllocationSpace {
+    pub const FIRST_SPACE: Self = Self::RO_SPACE;
+
+    pub const LAST_SPACE: Self = Self::TRUSTED_LO_SPACE;
+
+    pub const FIRST_MUTABLE_SPACE: Self = Self::NEW_SPACE;
+
+    pub const LAST_MUTABLE_SPACE: Self = Self::TRUSTED_LO_SPACE;
+
+    pub const FIRST_GROWABLE_PAGED_SPACE: Self = Self::OLD_SPACE;
+
+    pub const LAST_GROWABLE_PAGED_SPACE: Self = Self::SHARED_TRUSTED_SPACE;
+
+    pub const FIRST_SWEEPABLE_SPACE: Self = Self::NEW_SPACE;
+
+    pub const LAST_SWEEPABLE_SPACE: Self = Self::SHARED_TRUSTED_SPACE;
+}
+
+impl AllocationSpace {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_space(number: u32) -> Self {
+        if !matches!(number, 0..=12) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+const _: () = assert!(AllocationSpace::FIRST_SPACE as i32 == 0);
 
 #[inline]
-pub unsafe fn IsAnyCodeSpace(space: AllocationSpace) -> bool { space == CODE_SPACE || space == CODE_LO_SPACE }
-
-#[inline]
-pub unsafe fn IsAnyTrustedSpace(space: AllocationSpace) -> bool {
-    space == TRUSTED_SPACE
-        || space == TRUSTED_LO_SPACE
-        || space == SHARED_TRUSTED_SPACE
-        || space == SHARED_TRUSTED_LO_SPACE
+pub unsafe fn is_any_code_space(space: AllocationSpace) -> bool {
+    matches!(space, AllocationSpace::CODE_SPACE | AllocationSpace::CODE_LO_SPACE)
 }
 
 #[inline]
-pub unsafe fn IsAnyWritableSharedSpace(space: AllocationSpace) -> bool {
-    space == SHARED_SPACE
-        || space == SHARED_LO_SPACE
-        || space == SHARED_TRUSTED_SPACE
-        || space == SHARED_TRUSTED_LO_SPACE
+pub unsafe fn is_any_trusted_space(space: AllocationSpace) -> bool {
+    matches!(
+        space,
+        AllocationSpace::TRUSTED_SPACE
+            | AllocationSpace::TRUSTED_LO_SPACE
+            | AllocationSpace::SHARED_TRUSTED_SPACE
+            | AllocationSpace::SHARED_TRUSTED_LO_SPACE
+    )
 }
 
 #[inline]
-pub unsafe fn IsAnyNewSpace(space: AllocationSpace) -> bool { space == NEW_SPACE || space == NEW_LO_SPACE }
-
-#[inline]
-pub unsafe fn IsAnyLargeSpace(space: AllocationSpace) -> bool {
-    space == NEW_LO_SPACE
-        || space == LO_SPACE
-        || space == CODE_LO_SPACE
-        || space == SHARED_LO_SPACE
-        || space == TRUSTED_LO_SPACE
+pub unsafe fn is_any_writable_shared_space(space: AllocationSpace) -> bool {
+    matches!(
+        space,
+        AllocationSpace::SHARED_SPACE
+            | AllocationSpace::SHARED_LO_SPACE
+            | AllocationSpace::SHARED_TRUSTED_SPACE
+            | AllocationSpace::SHARED_TRUSTED_LO_SPACE
+    )
 }
 
 #[inline]
-pub unsafe fn ToString_AllocationSpace(space: AllocationSpace) -> *const i8 {
+pub unsafe fn is_any_new_space(space: AllocationSpace) -> bool {
+    matches!(space, AllocationSpace::NEW_SPACE | AllocationSpace::NEW_LO_SPACE)
+}
+
+#[inline]
+pub unsafe fn is_any_large_space(space: AllocationSpace) -> bool {
+    matches!(
+        space,
+        AllocationSpace::NEW_LO_SPACE
+            | AllocationSpace::LO_SPACE
+            | AllocationSpace::CODE_LO_SPACE
+            | AllocationSpace::SHARED_LO_SPACE
+            | AllocationSpace::TRUSTED_LO_SPACE
+    )
+}
+
+#[inline]
+pub unsafe fn to_string(space: AllocationSpace) -> *const i8 {
     match space {
-        RO_SPACE => return c"read_only_space".as_ptr(),
-        NEW_SPACE => return c"new_space".as_ptr(),
-        OLD_SPACE => return c"old_space".as_ptr(),
-        CODE_SPACE => return c"code_space".as_ptr(),
-        SHARED_SPACE => return c"shared_space".as_ptr(),
-        TRUSTED_SPACE => return c"trusted_space".as_ptr(),
-        SHARED_TRUSTED_SPACE => return c"shared_trusted_space".as_ptr(),
-        NEW_LO_SPACE => return c"new_large_object_space".as_ptr(),
-        LO_SPACE => return c"large_object_space".as_ptr(),
-        CODE_LO_SPACE => return c"code_large_object_space".as_ptr(),
-        SHARED_LO_SPACE => return c"shared_large_object_space".as_ptr(),
-        SHARED_TRUSTED_LO_SPACE => return c"shared_trusted_large_object_space".as_ptr(),
-        TRUSTED_LO_SPACE => return c"trusted_large_object_space".as_ptr(),
-        _ => {}
+        AllocationSpace::RO_SPACE => c"read_only_space".as_ptr(),
+        AllocationSpace::NEW_SPACE => c"new_space".as_ptr(),
+        AllocationSpace::OLD_SPACE => c"old_space".as_ptr(),
+        AllocationSpace::CODE_SPACE => c"code_space".as_ptr(),
+        AllocationSpace::SHARED_SPACE => c"shared_space".as_ptr(),
+        AllocationSpace::TRUSTED_SPACE => c"trusted_space".as_ptr(),
+        AllocationSpace::SHARED_TRUSTED_SPACE => c"shared_trusted_space".as_ptr(),
+        AllocationSpace::NEW_LO_SPACE => c"new_large_object_space".as_ptr(),
+        AllocationSpace::LO_SPACE => c"large_object_space".as_ptr(),
+        AllocationSpace::CODE_LO_SPACE => c"code_large_object_space".as_ptr(),
+        AllocationSpace::SHARED_LO_SPACE => c"shared_large_object_space".as_ptr(),
+        AllocationSpace::SHARED_TRUSTED_LO_SPACE => c"shared_trusted_large_object_space".as_ptr(),
+        AllocationSpace::TRUSTED_LO_SPACE => c"trusted_large_object_space".as_ptr(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 #[inline]
-pub unsafe fn op_shl_AllocationSpace(os: *mut ostream, space: AllocationSpace) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, ToString_AllocationSpace(space))
+pub unsafe fn print_allocation_space(os: *mut basic_ostream, space: AllocationSpace) -> *mut basic_ostream {
+    print_str(os, to_string(space))
 }
 
-pub type AllocationType = u8;
-pub mod allocation_type {
+impl PrintOpcode<AllocationSpace> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, space: AllocationSpace) -> Self { print_allocation_space(os, space) }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationType {
     /// Regular object allocated in NEW_SPACE or NEW_LO_SPACE.
-    pub const kYoung: u8 = 0;
+    Young,
     /// Regular object allocated in OLD_SPACE or LO_SPACE.
-    pub const kOld: u8 = 1;
+    Old,
     /// InstructionStream object allocated in CODE_SPACE or CODE_LO_SPACE.
-    pub const kCode: u8 = 2;
+    Code,
     /// Map object allocated in OLD_SPACE.
-    pub const kMap: u8 = 3;
+    Map,
     /// Object allocated in RO_SPACE.
-    pub const kReadOnly: u8 = 4;
+    ReadOnly,
     /// Regular object allocated in OLD_SPACE in the shared heap.
-    pub const kSharedOld: u8 = 5;
+    SharedOld,
     /// Map object in OLD_SPACE in the shared heap.
-    pub const kSharedMap: u8 = 6;
+    SharedMap,
     /// Trusted objects in TRUSTED_SPACE in the shared heap.
-    pub const kSharedTrusted: u8 = 7;
+    SharedTrusted,
     /// Object allocated in TRUSTED_SPACE or TRUSTED_LO_SPACE.
-    pub const kTrusted: u8 = 8;
+    Trusted,
 }
 
-#[inline]
-pub unsafe fn ToString(kind: AllocationType) -> *const i8 {
-    match kind {
-        allocation_type::kYoung => return c"Young".as_ptr(),
-        allocation_type::kOld => return c"Old".as_ptr(),
-        allocation_type::kCode => return c"Code".as_ptr(),
-        allocation_type::kMap => return c"Map".as_ptr(),
-        allocation_type::kReadOnly => return c"ReadOnly".as_ptr(),
-        allocation_type::kSharedOld => return c"SharedOld".as_ptr(),
-        allocation_type::kSharedMap => return c"SharedMap".as_ptr(),
-        allocation_type::kTrusted => return c"Trusted".as_ptr(),
-        allocation_type::kSharedTrusted => return c"SharedTrusted".as_ptr(),
-        _ => {}
+impl AllocationType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_type(number: u8) -> Self {
+        if !matches!(number, 0..=8) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 #[inline]
-pub unsafe fn op_shl_AllocationType(os: *mut ostream, type_: AllocationType) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, ToString(type_))
+pub unsafe fn to_string_allocation_type(kind: AllocationType) -> *const i8 {
+    match kind {
+        AllocationType::Young => c"Young".as_ptr(),
+        AllocationType::Old => c"Old".as_ptr(),
+        AllocationType::Code => c"Code".as_ptr(),
+        AllocationType::Map => c"Map".as_ptr(),
+        AllocationType::ReadOnly => c"ReadOnly".as_ptr(),
+        AllocationType::SharedOld => c"SharedOld".as_ptr(),
+        AllocationType::SharedMap => c"SharedMap".as_ptr(),
+        AllocationType::Trusted => c"Trusted".as_ptr(),
+        AllocationType::SharedTrusted => c"SharedTrusted".as_ptr(),
+    }
+}
+
+#[inline]
+pub unsafe fn print_allocation_type(os: *mut basic_ostream, type_: AllocationType) -> *mut basic_ostream {
+    print_str(os, to_string_allocation_type(type_))
+}
+
+impl PrintOpcode<AllocationType> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, type_: AllocationType) -> Self { print_allocation_type(os, type_) }
 }
 
 pub type RequestedGCKind = u8;
 pub mod requested_gc_kind {
-    pub const kMajor: u8 = 1;
-    pub const kLastResort: u8 = 1 << 1;
+    pub const MAJOR: u8 = 1;
+    pub const LAST_RESORT: u8 = 1 << 1;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationHint {
-    pub may_grow_: bool,
+    pub may_grow: bool,
 }
 
 impl AllocationHint {
     #[inline]
-    pub unsafe fn new() -> Self { Self { may_grow_: false } }
+    pub unsafe fn new() -> Self { Self { may_grow: false } }
 
     #[inline]
-    pub unsafe fn WithMayGrow(self) -> Self { Self::new_bool(true) }
+    pub unsafe fn with_may_grow(self) -> Self { Self::with_may_grow_(true) }
 
     #[inline]
-    pub unsafe fn MayGrow(self) -> bool { self.may_grow_ }
+    pub unsafe fn may_grow(self) -> bool { self.may_grow }
 
     #[inline]
-    pub unsafe fn new_bool(may_grow: bool) -> Self { Self { may_grow_: may_grow } }
+    pub unsafe fn with_may_grow_(may_grow: bool) -> Self { Self { may_grow } }
 }
 
 /// Reason for a garbage collection.
@@ -810,313 +992,415 @@ impl AllocationHint {
 /// These values are persisted to logs. Entries should not be renumbered and
 /// numeric values should never be reused. If you add new items here, update
 /// src/tools/metrics/histograms/enums.xml in chromium.
-pub type GarbageCollectionReason = i32;
-pub mod garbage_collection_reason {
-    pub const kUnknown: i32 = 0;
-    pub const kAllocationFailure: i32 = 1;
-    pub const kAllocationLimit: i32 = 2;
-    pub const kContextDisposal: i32 = 3;
-    pub const kCountersExtension: i32 = 4;
-    pub const kDebugger: i32 = 5;
-    pub const kDeserializer: i32 = 6;
-    pub const kExternalMemoryPressure: i32 = 7;
-    pub const kFinalizeMarkingViaStackGuard: i32 = 8;
-    pub const kFinalizeMarkingViaTask: i32 = 9;
-    pub const kFullHashtable: i32 = 10;
-    pub const kHeapProfiler: i32 = 11;
-    pub const kTask: i32 = 12;
-    pub const kLastResort: i32 = 13;
-    pub const kLowMemoryNotification: i32 = 14;
-    pub const kMakeHeapIterable: i32 = 15;
-    pub const kMemoryPressure: i32 = 16;
-    pub const kMemoryReducer: i32 = 17;
-    pub const kRuntime: i32 = 18;
-    pub const kSamplingProfiler: i32 = 19;
-    pub const kSnapshotCreator: i32 = 20;
-    pub const kTesting: i32 = 21;
-    pub const kExternalFinalize: i32 = 22;
-    pub const kGlobalAllocationLimit: i32 = 23;
-    pub const kMeasureMemory: i32 = 24;
-    pub const kBackgroundAllocationFailure: i32 = 25;
-    pub const kFinalizeConcurrentMinorMS: i32 = 26;
-    pub const kCppHeapAllocationFailure: i32 = 27;
-    pub const kFrozen: i32 = 28;
-    pub const kIdleContextDisposal: i32 = 29;
-    pub const kFinalizeMinorMSForMajorGC: i32 = 30;
-    pub const NUM_REASONS: i32 = 31;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GarbageCollectionReason {
+    Unknown = 0,
+    AllocationFailure = 1,
+    AllocationLimit = 2,
+    ContextDisposal = 3,
+    CountersExtension = 4,
+    Debugger = 5,
+    Deserializer = 6,
+    ExternalMemoryPressure = 7,
+    FinalizeMarkingViaStackGuard = 8,
+    FinalizeMarkingViaTask = 9,
+    FullHashtable = 10,
+    HeapProfiler = 11,
+    Task = 12,
+    LastResort = 13,
+    LowMemoryNotification = 14,
+    MakeHeapIterable = 15,
+    MemoryPressure = 16,
+    MemoryReducer = 17,
+    Runtime = 18,
+    SamplingProfiler = 19,
+    SnapshotCreator = 20,
+    Testing = 21,
+    ExternalFinalize = 22,
+    GlobalAllocationLimit = 23,
+    MeasureMemory = 24,
+    BackgroundAllocationFailure = 25,
+    FinalizeConcurrentMinorMS = 26,
+    CppHeapAllocationFailure = 27,
+    Frozen = 28,
+    IdleContextDisposal = 29,
+    FinalizeMinorMSForMajorGC = 30,
+    NUM_REASONS,
 }
 
 const _: () = assert!(
-    kGarbageCollectionReasonMaxValue == garbage_collection_reason::NUM_REASONS - 1,
+    GARBAGE_COLLECTION_REASON_MAX_VALUE == GarbageCollectionReason::NUM_REASONS as i32 - 1,
     "The value of kGarbageCollectionReasonMaxValue is inconsistent."
 );
 
 #[inline]
-pub unsafe fn ToString_GarbageCollectionReason(reason: GarbageCollectionReason) -> *const i8 {
+pub unsafe fn to_string_garbage_collection_reason(reason: GarbageCollectionReason) -> *const i8 {
     match reason {
-        garbage_collection_reason::kAllocationFailure => return c"allocation failure".as_ptr(),
-        garbage_collection_reason::kAllocationLimit => return c"allocation limit".as_ptr(),
-        garbage_collection_reason::kContextDisposal => return c"context disposal".as_ptr(),
-        garbage_collection_reason::kCountersExtension => return c"counters extension".as_ptr(),
-        garbage_collection_reason::kDebugger => return c"debugger".as_ptr(),
-        garbage_collection_reason::kDeserializer => return c"deserialize".as_ptr(),
-        garbage_collection_reason::kExternalMemoryPressure => return c"external memory pressure".as_ptr(),
-        garbage_collection_reason::kFinalizeMarkingViaStackGuard => {
-            return c"finalize incremental marking via stack guard".as_ptr();
+        GarbageCollectionReason::AllocationFailure => c"allocation failure".as_ptr(),
+        GarbageCollectionReason::AllocationLimit => c"allocation limit".as_ptr(),
+        GarbageCollectionReason::ContextDisposal => c"context disposal".as_ptr(),
+        GarbageCollectionReason::CountersExtension => c"counters extension".as_ptr(),
+        GarbageCollectionReason::Debugger => c"debugger".as_ptr(),
+        GarbageCollectionReason::Deserializer => c"deserialize".as_ptr(),
+        GarbageCollectionReason::ExternalMemoryPressure => c"external memory pressure".as_ptr(),
+        GarbageCollectionReason::FinalizeMarkingViaStackGuard => {
+            c"finalize incremental marking via stack guard".as_ptr()
         }
-        garbage_collection_reason::kFinalizeMarkingViaTask => return c"finalize incremental marking via task".as_ptr(),
-        garbage_collection_reason::kFullHashtable => return c"full hash-table".as_ptr(),
-        garbage_collection_reason::kHeapProfiler => return c"heap profiler".as_ptr(),
-        garbage_collection_reason::kTask => return c"task".as_ptr(),
-        garbage_collection_reason::kLastResort => return c"last resort".as_ptr(),
-        garbage_collection_reason::kLowMemoryNotification => return c"low memory notification".as_ptr(),
-        garbage_collection_reason::kMakeHeapIterable => return c"make heap iterable".as_ptr(),
-        garbage_collection_reason::kMemoryPressure => return c"memory pressure".as_ptr(),
-        garbage_collection_reason::kMemoryReducer => return c"memory reducer".as_ptr(),
-        garbage_collection_reason::kRuntime => return c"runtime".as_ptr(),
-        garbage_collection_reason::kSamplingProfiler => return c"sampling profiler".as_ptr(),
-        garbage_collection_reason::kSnapshotCreator => return c"snapshot creator".as_ptr(),
-        garbage_collection_reason::kTesting => return c"testing".as_ptr(),
-        garbage_collection_reason::kExternalFinalize => return c"external finalize".as_ptr(),
-        garbage_collection_reason::kGlobalAllocationLimit => return c"global allocation limit".as_ptr(),
-        garbage_collection_reason::kMeasureMemory => return c"measure memory".as_ptr(),
-        garbage_collection_reason::kUnknown => return c"unknown".as_ptr(),
-        garbage_collection_reason::kBackgroundAllocationFailure => return c"background allocation failure".as_ptr(),
-        garbage_collection_reason::kFinalizeConcurrentMinorMS => return c"finalize concurrent MinorMS".as_ptr(),
-        garbage_collection_reason::kFinalizeMinorMSForMajorGC => return c"finalize MinorMS for major GC".as_ptr(),
-        garbage_collection_reason::kCppHeapAllocationFailure => return c"CppHeap allocation failure".as_ptr(),
-        garbage_collection_reason::kFrozen => return c"frozen".as_ptr(),
-        garbage_collection_reason::kIdleContextDisposal => return c"idle context disposal".as_ptr(),
-        garbage_collection_reason::NUM_REASONS => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-        _ => {}
+        GarbageCollectionReason::FinalizeMarkingViaTask => c"finalize incremental marking via task".as_ptr(),
+        GarbageCollectionReason::FullHashtable => c"full hash-table".as_ptr(),
+        GarbageCollectionReason::HeapProfiler => c"heap profiler".as_ptr(),
+        GarbageCollectionReason::Task => c"task".as_ptr(),
+        GarbageCollectionReason::LastResort => c"last resort".as_ptr(),
+        GarbageCollectionReason::LowMemoryNotification => c"low memory notification".as_ptr(),
+        GarbageCollectionReason::MakeHeapIterable => c"make heap iterable".as_ptr(),
+        GarbageCollectionReason::MemoryPressure => c"memory pressure".as_ptr(),
+        GarbageCollectionReason::MemoryReducer => c"memory reducer".as_ptr(),
+        GarbageCollectionReason::Runtime => c"runtime".as_ptr(),
+        GarbageCollectionReason::SamplingProfiler => c"sampling profiler".as_ptr(),
+        GarbageCollectionReason::SnapshotCreator => c"snapshot creator".as_ptr(),
+        GarbageCollectionReason::Testing => c"testing".as_ptr(),
+        GarbageCollectionReason::ExternalFinalize => c"external finalize".as_ptr(),
+        GarbageCollectionReason::GlobalAllocationLimit => c"global allocation limit".as_ptr(),
+        GarbageCollectionReason::MeasureMemory => c"measure memory".as_ptr(),
+        GarbageCollectionReason::Unknown => c"unknown".as_ptr(),
+        GarbageCollectionReason::BackgroundAllocationFailure => c"background allocation failure".as_ptr(),
+        GarbageCollectionReason::FinalizeConcurrentMinorMS => c"finalize concurrent MinorMS".as_ptr(),
+        GarbageCollectionReason::FinalizeMinorMSForMajorGC => c"finalize MinorMS for major GC".as_ptr(),
+        GarbageCollectionReason::CppHeapAllocationFailure => c"CppHeap allocation failure".as_ptr(),
+        GarbageCollectionReason::Frozen => c"frozen".as_ptr(),
+        GarbageCollectionReason::IdleContextDisposal => c"idle context disposal".as_ptr(),
+        GarbageCollectionReason::NUM_REASONS => unreachable!(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub type HeapGrowingMode = i32;
-pub mod heap_growing_mode {
-    pub const kSlow: i32 = 0;
-    pub const kConservative: i32 = 1;
-    pub const kMinimal: i32 = 2;
-    pub const kDefault: i32 = 3;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapGrowingMode {
+    Slow,
+    Conservative,
+    Minimal,
+    Default,
 }
 
 #[inline]
-pub unsafe fn IsSharedAllocationType(kind: AllocationType) -> bool {
-    kind == allocation_type::kSharedOld
-        || kind == allocation_type::kSharedMap
-        || kind == allocation_type::kSharedTrusted
+pub unsafe fn is_shared_allocation_type(kind: AllocationType) -> bool {
+    matches!(kind, AllocationType::SharedOld | AllocationType::SharedMap | AllocationType::SharedTrusted)
 }
 
-pub type AllocationAlignment = u8;
-/// The allocated address is kTaggedSize aligned (this is default for most of
-/// the allocations).
-pub const kTaggedAligned: AllocationAlignment = 0;
-/// The allocated address is kDoubleSize aligned.
-pub const kDoubleAligned: AllocationAlignment = 1;
-/// The (allocated address + kTaggedSize) is kDoubleSize aligned.
-pub const kDoubleUnaligned: AllocationAlignment = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RecordYoungSlot {
+    No,
+    Yes,
+}
+
+impl RecordYoungSlot {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn record_young_slot(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationAlignment {
+    /// The allocated address is TAGGED_SIZE aligned (this is default for most of
+    /// the allocations).
+    TaggedAligned,
+    /// The allocated address is DOUBLE_SIZE aligned.
+    DoubleAligned,
+    /// The (allocated address + TAGGED_SIZE) is DOUBLE_SIZE aligned.
+    DoubleUnaligned,
+}
+
+impl AllocationAlignment {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_alignment(number: u8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 #[cfg(feature = "v8")]
-pub const kInitialGCEpoch: StrongAlias<GCEpochTag, u32> =
-    StrongAlias::<GCEpochTag, u32> { value_: 0, _of: std::marker::PhantomData };
+pub const INITIAL_GC_EPOCH: StrongAlias<GCEpochTag, u32> =
+    StrongAlias::<GCEpochTag, u32> { value: 0, _of: std::marker::PhantomData };
 
-// TODO(ishell, v8:8875): Consider using aligned allocations once the
-// allocation alignment inconsistency is fixed. For now we keep using
-// tagged aligned (not double aligned) access since all our supported platforms
-// allow tagged-aligned access to doubles and full words.
-
-pub type AccessMode = i32;
-pub mod access_mode {
-    pub const ATOMIC: i32 = 0;
-    pub const NON_ATOMIC: i32 = 1;
+impl AccessMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn access_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub type TypedArrayAccessMode = i32;
-pub mod typed_array_access_mode {
-    pub const kRead: i32 = 0;
-    pub const kWrite: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AccessMode {
+    ATOMIC,
+    NON_ATOMIC,
+}
+
+impl TypedArrayAccessMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn typed_array_access_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TypedArrayAccessMode {
+    Read,
+    Write,
 }
 
 #[inline]
-pub unsafe fn op_shl_TypedArrayAccessMode(os: *mut ostream, mode: TypedArrayAccessMode) -> *mut ostream {
+pub unsafe fn print_typed_array_access_mode(os: *mut basic_ostream, mode: TypedArrayAccessMode) -> *mut basic_ostream {
     match mode {
-        typed_array_access_mode::kRead => return op_shl_char_traits_i8_i8_ptr(os, c"kRead".as_ptr()),
-        typed_array_access_mode::kWrite => return op_shl_char_traits_i8_i8_ptr(os, c"kWrite".as_ptr()),
-        _ => {}
+        TypedArrayAccessMode::Read => print_str(os, c"kRead".as_ptr()),
+        TypedArrayAccessMode::Write => print_str(os, c"kWrite".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub type MinimumCapacity = u32;
-pub const USE_DEFAULT_MINIMUM_CAPACITY: MinimumCapacity = 0;
-pub const USE_CUSTOM_MINIMUM_CAPACITY: MinimumCapacity = 1;
-
-pub type GarbageCollector = i32;
-pub mod garbage_collector {
-    pub const SCAVENGER: i32 = 0;
-    pub const MARK_COMPACTOR: i32 = 1;
-    pub const MINOR_MARK_SWEEPER: i32 = 2;
+impl PrintOpcode<TypedArrayAccessMode> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, mode: TypedArrayAccessMode) -> Self { print_typed_array_access_mode(os, mode) }
 }
 
-pub type CompactionSpaceKind = i32;
-pub mod compaction_space_kind {
-    pub const kNone: i32 = 0;
-    pub const kCompactionSpaceForScavenge: i32 = 1;
-    pub const kCompactionSpaceForMarkCompact: i32 = 2;
-    pub const kCompactionSpaceForMinorMarkSweep: i32 = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MinimumCapacity {
+    USE_DEFAULT_MINIMUM_CAPACITY,
+    USE_CUSTOM_MINIMUM_CAPACITY,
 }
 
-pub type Executability = u32;
-pub const NOT_EXECUTABLE: Executability = 0;
-pub const EXECUTABLE: Executability = 1;
-
-pub type PageSize = i32;
-pub mod page_size {
-    pub const kRegular: i32 = 0;
-    pub const kLarge: i32 = 1;
+impl GarbageCollector {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn garbage_collector(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub type CodeFlushMode = i32;
-pub mod code_flush_mode {
-    pub const kFlushBytecode: i32 = 0;
-    pub const kFlushBaselineCode: i32 = 1;
-    pub const kForceFlush: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GarbageCollector {
+    SCAVENGER,
+    MARK_COMPACTOR,
+    MINOR_MARK_SWEEPER,
 }
 
-pub type NewJSObjectType = u8;
-pub mod new_js_object_type {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompactionSpaceKind {
+    None,
+    CompactionSpaceForScavenge,
+    CompactionSpaceForMarkCompact,
+    CompactionSpaceForMinorMarkSweep,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Executability {
+    NOT_EXECUTABLE,
+    EXECUTABLE,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PageSize {
+    Regular,
+    Large,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CodeFlushMode {
+    FlushBytecode,
+    FlushBaselineCode,
+    ForceFlush,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NewJSObjectType {
     /// JS objects that may require embedder fields depending on their instance
     /// type. They are not API wrappers.
-    pub const kMaybeEmbedderFieldsAndNoApiWrapper: u8 = 0;
+    MaybeEmbedderFieldsAndNoApiWrapper,
     /// JS objects that don't require any embedder fields and are not API wrappers.
-    pub const kNoEmbedderFieldsAndNoApiWrapper: u8 = 1;
+    NoEmbedderFieldsAndNoApiWrapper,
     /// JS objects that may require embedder fields depending on their instance
     /// type and also are API wrappers.
-    pub const kMaybeEmbedderFieldsAndApiWrapper: u8 = 2;
+    MaybeEmbedderFieldsAndApiWrapper,
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsBaselineCodeFlushingEnabled(mode: EnumSet<i32>) -> bool {
-    mode.base_contains_T_const_d2321(code_flush_mode::kFlushBaselineCode)
+pub unsafe fn is_baseline_code_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
+    mode.contains_2(CodeFlushMode::FlushBaselineCode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsByteCodeFlushingEnabled(mode: EnumSet<i32>) -> bool {
-    mode.base_contains_T_const_d2321(code_flush_mode::kFlushBytecode)
+pub unsafe fn is_byte_code_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
+    mode.contains_2(CodeFlushMode::FlushBytecode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsForceFlushingEnabled(mode: EnumSet<i32>) -> bool {
-    mode.base_contains_T_const_d2321(code_flush_mode::kForceFlush)
+pub unsafe fn is_force_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
+    mode.contains_2(CodeFlushMode::ForceFlush)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsFlushingDisabled(mode: EnumSet<i32>) -> bool { mode.base_empty_const_4c3c9() }
+pub unsafe fn is_flushing_disabled(mode: EnumSet<CodeFlushMode>) -> bool { mode.empty_2() }
 
 /// Indicates whether a script should be parsed and compiled in REPL mode.
-pub type REPLMode = i32;
-pub mod repl_mode {
-    pub const kYes: i32 = 0;
-    pub const kNo: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum REPLMode {
+    Yes,
+    No,
 }
 
 #[inline]
 pub unsafe fn construct_repl_mode(is_repl_mode: bool) -> REPLMode {
-    if is_repl_mode { repl_mode::kYes } else { repl_mode::kNo }
+    if is_repl_mode { REPLMode::Yes } else { REPLMode::No }
 }
 
 /// Indicates whether a script is parsed during debugging.
-pub type ParsingWhileDebugging = i32;
-pub mod parsing_while_debugging {
-    pub const kYes: i32 = 0;
-    pub const kNo: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ParsingWhileDebugging {
+    Yes,
+    No,
 }
 
 /// Flag indicating whether code is built into the VM (one of the natives files).
-pub type NativesFlag = u32;
-pub const NOT_NATIVES_CODE: NativesFlag = 0;
-pub const EXTENSION_CODE: NativesFlag = 1;
-pub const INSPECTOR_CODE: NativesFlag = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NativesFlag {
+    NOT_NATIVES_CODE,
+    EXTENSION_CODE,
+    INSPECTOR_CODE,
+}
 
 /// ParseRestriction is used to restrict the set of valid statements in a
 /// unit of compilation.  Restriction violations cause a syntax error.
-pub type ParseRestriction = bool;
-/// All expressions are allowed.
-pub const NO_PARSE_RESTRICTION: ParseRestriction = false;
-/// Only a single FunctionLiteral expression.
-pub const ONLY_SINGLE_FUNCTION_LITERAL: ParseRestriction = true;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ParseRestriction {
+    /// All expressions are allowed.
+    NO_PARSE_RESTRICTION,
+    /// Only a single FunctionLiteral expression.
+    ONLY_SINGLE_FUNCTION_LITERAL,
+}
 
-pub type ScriptEventType = i32;
-pub mod script_event_type {
-    pub const kReserveId: i32 = 0;
-    pub const kCreate: i32 = 1;
-    pub const kDeserialize: i32 = 2;
-    pub const kBackgroundCompile: i32 = 3;
-    pub const kStreamingCompileBackground: i32 = 4;
-    pub const kStreamingCompileForeground: i32 = 5;
+impl ParseRestriction {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn parse_restriction(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScriptEventType {
+    ReserveId,
+    Create,
+    Deserialize,
+    BackgroundCompile,
+    StreamingCompileBackground,
+    StreamingCompileForeground,
 }
 
 /// State for inline cache call sites. Aliased as IC::State.
-pub type InlineCacheState = i32;
-pub mod inline_cache_state {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InlineCacheState {
     /// No feedback will be collected.
-    pub const NO_FEEDBACK: i32 = 0;
+    NO_FEEDBACK,
     /// Has never been executed.
-    pub const UNINITIALIZED: i32 = 1;
+    UNINITIALIZED,
     /// Has been executed and only one receiver type has been seen.
-    pub const MONOMORPHIC: i32 = 2;
+    MONOMORPHIC,
     /// Check failed due to prototype (or map deprecation).
-    pub const RECOMPUTE_HANDLER: i32 = 3;
+    RECOMPUTE_HANDLER,
     /// Multiple receiver types have been seen.
-    pub const POLYMORPHIC: i32 = 4;
+    POLYMORPHIC,
     /// Many DOM receiver types have been seen for the same accessor.
-    pub const MEGADOM: i32 = 5;
+    MEGADOM,
     /// Many receiver types have been seen with the same handler.
-    pub const HOMOMORPHIC: i32 = 6;
+    HOMOMORPHIC,
     /// Many receiver types have been seen.
-    pub const MEGAMORPHIC: i32 = 7;
+    MEGAMORPHIC,
     /// A generic handler is installed and no extra typefeedback is recorded.
-    pub const GENERIC: i32 = 8;
+    GENERIC,
 }
 
-pub type WhereToStart = u32;
-pub const kStartAtReceiver: WhereToStart = 0;
-pub const kStartAtPrototype: WhereToStart = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WhereToStart {
+    StartAtReceiver,
+    StartAtPrototype,
+}
 
 pub type ResultSentinel = i32;
-pub const kNotFound: ResultSentinel = -1;
-pub const kUnsupported: ResultSentinel = -2;
+pub const NOT_FOUND: ResultSentinel = -1;
+pub const UNSUPPORTED: ResultSentinel = -2;
 
-pub type ShouldThrow = u32;
-pub const kDontThrow: ShouldThrow = Internals::kDontThrow as u32;
-pub const kThrowOnError: ShouldThrow = Internals::kThrowOnError as u32;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ShouldThrow {
+    DontThrow,
+    ThrowOnError,
+}
 
-pub type InterceptorKind = i32;
-pub mod interceptor_kind {
-    pub const kNamed: i32 = 0;
-    pub const kIndexed: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InterceptorKind {
+    Named,
+    Indexed,
 }
 
 /// The result that might be returned by Setter/Definer/Deleter interceptor
 /// callback when it doesn't throw an exception.
-pub type InterceptorResult = i32;
-pub mod interceptor_result {
-    pub const kFalse: i32 = 0;
-    pub const kTrue: i32 = 1;
-    pub const kNotIntercepted: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InterceptorResult {
+    False = 0,
+    True = 1,
+    NotIntercepted = 2,
 }
 
-pub type ThreadKind = i32;
-pub mod thread_kind {
-    pub const kMain: i32 = 0;
-    pub const kBackground: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ThreadKind {
+    Main,
+    Background,
 }
 
 /// Union used for customized checking of the IEEE double types
@@ -1137,415 +1421,585 @@ impl IeeeDoubleLittleEndianArchType {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn man_low(mut self) -> u32 {
-        BitField_u32_0_32_usize::base_decode_usize_aee8f::<
-            { BitField_u32_0_32_usize::base_kMask_e29d0 },
-            { base_kShift_185f4 },
-        >(*self.bits())
+        BitFieldU32_0_32::decode_usize_4::<{ BitFieldU32_0_32::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(*self.bits())
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn man_high(mut self) -> u32 {
-        BitField_u32_32_20_usize::base_decode_usize_aee8f::<
-            { BitField_u32_32_20_usize::base_kMask_ff71a },
-            { base_kShift_07636 },
-        >(*self.bits())
+        BitFieldU32_32::decode_usize_4::<{ BitFieldU32_32::MASK_U32 }, { BIT_FIELD_SHIFT_32 }>(*self.bits())
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn exp(mut self) -> u32 {
-        BitField_u32_52_11_usize::base_decode_usize_aee8f::<
-            { BitField_u32_52_11_usize::base_kMask_b2b37 },
-            { base_kShift_615b6 },
-        >(*self.bits())
+        BitFieldU32_52::decode_usize_4::<{ BitFieldU32_52::MASK_U32 }, { BIT_FIELD_SHIFT_52 }>(*self.bits())
     }
 }
 
-pub const kIeeeDoubleMantissaWordOffset: i32 = 0;
+pub const IEEE_DOUBLE_MANTISSA_WORD_OFFSET: i32 = 0;
 
-pub const kIeeeDoubleExponentWordOffset: i32 = 4;
+pub const IEEE_DOUBLE_EXPONENT_WORD_OFFSET: i32 = 4;
+
+macro_rules! has_smi_tag {
+    ($value:expr) => {
+        ($value as isize & crate::include::v8_internal::SMI_TAG_MASK) == crate::include::v8_internal::SMI_TAG as isize
+    };
+}
+pub(crate) use has_smi_tag;
+
+// OBJECT_POINTER_ALIGN returns the value aligned as a HeapObject pointer
+macro_rules! object_pointer_align {
+    ($value:expr) => {
+        (($value as isize + crate::src::common::globals::OBJECT_ALIGNMENT_MASK)
+            & !crate::src::common::globals::OBJECT_ALIGNMENT_MASK) as i32
+    };
+}
+pub(crate) use object_pointer_align;
 
 /// Prediction hint for branches.
-pub type BranchHint = u8;
-pub mod branch_hint {
-    pub const kNone: u8 = 0;
-    pub const kTrue: u8 = 1;
-    pub const kFalse: u8 = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BranchHint {
+    None,
+    True,
+    False,
 }
 
 /// Like BranchHint but for GotoIf/GotoIfNot.
-pub type GotoHint = u8;
-pub mod goto_hint {
-    pub const kNone: u8 = 0;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GotoHint {
+    None,
     /// Jump to the given label.
-    pub const kLabel: u8 = 1;
+    Label,
     /// Don't jump, fall through.
-    pub const kFallthrough: u8 = 2;
+    Fallthrough,
 }
 
 /// Defines hints about receiver values based on structural knowledge.
-pub type ConvertReceiverMode = u32;
-pub mod convert_receiver_mode {
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ConvertReceiverMode {
     /// Guaranteed to be null or undefined.
-    pub const kNullOrUndefined: u32 = 0;
+    NullOrUndefined,
     /// Guaranteed to never be null or undefined.
-    pub const kNotNullOrUndefined: u32 = 1;
+    NotNullOrUndefined,
     /// No specific knowledge about receiver.
-    pub const kAny: u32 = 2;
-    pub const kLast: u32 = kAny;
+    Any,
+}
+
+impl ConvertReceiverMode {
+    pub const Last: Self = Self::Any;
+}
+
+impl ConvertReceiverMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn convert_receiver_mode(number: u32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn hash_value_ConvertReceiverMode(mode: ConvertReceiverMode) -> usize {
-    base_bit_cast_T_144_2b5b3::<ConvertReceiverMode, u32>(&raw const mode) as usize
+pub unsafe fn hash_value_convert_receiver_mode(mode: ConvertReceiverMode) -> usize {
+    bit_cast::<ConvertReceiverMode, u32>(&raw const mode) as usize
+}
+
+#[cfg(feature = "v8")]
+impl HashValue for ConvertReceiverMode {
+    #[inline(always)]
+    unsafe fn hash_value(mode: Self) -> usize { hash_value_convert_receiver_mode(mode) }
 }
 
 #[inline]
-pub unsafe fn op_shl_ConvertReceiverMode(os: *mut ostream, mode: ConvertReceiverMode) -> *mut ostream {
+pub unsafe fn print_convert_receiver_mode(os: *mut basic_ostream, mode: ConvertReceiverMode) -> *mut basic_ostream {
     match mode {
-        convert_receiver_mode::kNullOrUndefined => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"NULL_OR_UNDEFINED".as_ptr());
-        }
-        convert_receiver_mode::kNotNullOrUndefined => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"NOT_NULL_OR_UNDEFINED".as_ptr());
-        }
-        convert_receiver_mode::kAny => return op_shl_char_traits_i8_i8_ptr(os, c"ANY".as_ptr()),
-        _ => {}
+        ConvertReceiverMode::NullOrUndefined => print_str(os, c"NULL_OR_UNDEFINED".as_ptr()),
+        ConvertReceiverMode::NotNullOrUndefined => print_str(os, c"NOT_NULL_OR_UNDEFINED".as_ptr()),
+        ConvertReceiverMode::Any => print_str(os, c"ANY".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-/// Valid hints for the abstract operation OrdinaryToPrimitive,
-/// implemented according to ES6, section 7.1.1.
-pub type OrdinaryToPrimitiveHint = i32;
-pub mod ordinary_to_primitive_hint {
-    pub const kNumber: i32 = 0;
-    pub const kString: i32 = 1;
+impl PrintOpcode<ConvertReceiverMode> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, mode: ConvertReceiverMode) -> Self { print_convert_receiver_mode(os, mode) }
 }
 
-/// Valid hints for the abstract operation ToPrimitive,
+/// Valid hints for the abstract operation ordinary_to_primitive,
 /// implemented according to ES6, section 7.1.1.
-pub type ToPrimitiveHint = i32;
-pub mod to_primitive_hint {
-    pub const kDefault: i32 = 0;
-    pub const kNumber: i32 = 1;
-    pub const kString: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OrdinaryToPrimitiveHint {
+    Number,
+    String,
+}
+
+/// Valid hints for the abstract operation to_primitive,
+/// implemented according to ES6, section 7.1.1.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ToPrimitiveHint {
+    Default,
+    Number,
+    String,
 }
 
 /// Defines specifics about arguments object or rest parameter creation.
-pub type CreateArgumentsType = u8;
-pub mod create_arguments_type {
-    pub const kMappedArguments: u8 = 0;
-    pub const kUnmappedArguments: u8 = 1;
-    pub const kRestParameter: u8 = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CreateArgumentsType {
+    MappedArguments,
+    UnmappedArguments,
+    RestParameter,
+}
+
+impl CreateArgumentsType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn create_arguments_type(number: u8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn hash_value_CreateArgumentsType(type_: CreateArgumentsType) -> usize {
-    base_bit_cast_T_144_2b5b3::<CreateArgumentsType, u8>(&raw const type_) as usize
+pub unsafe fn hash_value_create_arguments_type(type_: CreateArgumentsType) -> usize {
+    bit_cast::<CreateArgumentsType, u8>(&raw const type_) as usize
+}
+
+#[cfg(feature = "v8")]
+impl HashValue for CreateArgumentsType {
+    #[inline(always)]
+    unsafe fn hash_value(type_: Self) -> usize { hash_value_create_arguments_type(type_) }
 }
 
 #[inline]
-pub unsafe fn op_shl_CreateArgumentsType(os: *mut ostream, type_: CreateArgumentsType) -> *mut ostream {
+pub unsafe fn print_create_arguments_type(os: *mut basic_ostream, type_: CreateArgumentsType) -> *mut basic_ostream {
     match type_ {
-        create_arguments_type::kMappedArguments => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"MAPPED_ARGUMENTS".as_ptr());
-        }
-        create_arguments_type::kUnmappedArguments => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"UNMAPPED_ARGUMENTS".as_ptr());
-        }
-        create_arguments_type::kRestParameter => return op_shl_char_traits_i8_i8_ptr(os, c"REST_PARAMETER".as_ptr()),
-        _ => {}
+        CreateArgumentsType::MappedArguments => print_str(os, c"MAPPED_ARGUMENTS".as_ptr()),
+        CreateArgumentsType::UnmappedArguments => print_str(os, c"UNMAPPED_ARGUMENTS".as_ptr()),
+        CreateArgumentsType::RestParameter => print_str(os, c"REST_PARAMETER".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+impl PrintOpcode<CreateArgumentsType> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, type_: CreateArgumentsType) -> Self { print_create_arguments_type(os, type_) }
 }
 
 /// Threshold calculated using a microbenckmark.
 /// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
-pub const kScopeInfoMaxInlinedLocalNamesSize: i32 = 75;
+pub const SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE: i32 = 75;
 
 /// The first 4 scopes are top-level scopes. The order is used for range checks.
-pub type ScopeType = u8;
-/// Start of top-level scopes.
-/// The top-level scope for a script or a top-level eval.
-pub const SCRIPT_SCOPE: ScopeType = 0;
-/// The top-level scope for a repl-mode script.
-pub const REPL_MODE_SCOPE: ScopeType = 1;
-/// The top-level scope for an eval source.
-pub const EVAL_SCOPE: ScopeType = 2;
-/// The scope introduced by a module literal
-pub const MODULE_SCOPE: ScopeType = 3;
-/// End of top-level scopes.
-/// The scope introduced by a class.
-pub const CLASS_SCOPE: ScopeType = 4;
-/// The top-level scope for a function.
-pub const FUNCTION_SCOPE: ScopeType = 5;
-/// The scope introduced by catch.
-pub const CATCH_SCOPE: ScopeType = 6;
-/// The scope introduced by a new block.
-pub const BLOCK_SCOPE: ScopeType = 7;
-/// The scope introduced by with.
-pub const WITH_SCOPE: ScopeType = 8;
-/// Synthetic scope for ShadowRealm NativeContexts.
-pub const SHADOW_REALM_SCOPE: ScopeType = 9;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScopeType {
+    /// Start of top-level scopes.
+    /// The top-level scope for a script or a top-level eval.
+    SCRIPT_SCOPE,
+    /// The top-level scope for a repl-mode script.
+    REPL_MODE_SCOPE,
+    /// The top-level scope for an eval source.
+    EVAL_SCOPE,
+    /// The scope introduced by a module literal
+    MODULE_SCOPE,
+    /// End of top-level scopes.
+    /// The scope introduced by a class.
+    CLASS_SCOPE,
+    /// The top-level scope for a function.
+    FUNCTION_SCOPE,
+    /// The scope introduced by catch.
+    CATCH_SCOPE,
+    /// The scope introduced by a new block.
+    BLOCK_SCOPE,
+    /// The scope introduced by with.
+    WITH_SCOPE,
+    /// Synthetic scope for ShadowRealm NativeContexts.
+    SHADOW_REALM_SCOPE,
+}
+
+impl ScopeType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn scope_type(number: u8) -> Self {
+        if !matches!(number, 0..=9) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 /// AllocationSiteMode controls whether allocations are tracked by an allocation
 /// site.
-pub type AllocationSiteMode = u32;
-pub const DONT_TRACK_ALLOCATION_SITE: AllocationSiteMode = 0;
-pub const TRACK_ALLOCATION_SITE: AllocationSiteMode = 1;
-pub const LAST_ALLOCATION_SITE_MODE: AllocationSiteMode = TRACK_ALLOCATION_SITE;
-
-pub type AllocationSiteUpdateMode = i32;
-pub mod allocation_site_update_mode {
-    pub const kUpdate: i32 = 0;
-    pub const kCheckOnly: i32 = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationSiteMode {
+    DONT_TRACK_ALLOCATION_SITE,
+    TRACK_ALLOCATION_SITE,
 }
 
-pub const kHoleNanUpper32: u32 = 0xFFF7FFFF;
+impl AllocationSiteMode {
+    pub const LAST_ALLOCATION_SITE_MODE: Self = Self::TRACK_ALLOCATION_SITE;
+}
 
-pub const kHoleNanLower32: u32 = 0xFFF7FFFF;
+impl AllocationSiteMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_site_mode(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
-pub const kUndefinedNanUpper32: u32 = 0xFFF6FFFF;
+impl AllocationSiteUpdateMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_site_update_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
-pub const kUndefinedNanLower32: u32 = 0xFFF6FFFF;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationSiteUpdateMode {
+    Update,
+    CheckOnly,
+}
 
-pub const kHoleNanInt64: usize = ((kHoleNanUpper32 as usize) << 32) | kHoleNanLower32 as usize;
+pub const HOLE_NAN_UPPER32: u32 = 0xFFF7FFFF;
 
-pub static kHoleNanInt64_: rt::Const<usize> = rt::Const::new(kHoleNanInt64);
+pub const HOLE_NAN_LOWER32: u32 = 0xFFF7FFFF;
 
-pub const kUndefinedNanInt64: usize = ((kUndefinedNanUpper32 as usize) << 32) | kUndefinedNanLower32 as usize;
+pub const UNDEFINED_NAN_UPPER32: u32 = 0xFFF6FFFF;
+
+pub const UNDEFINED_NAN_LOWER32: u32 = 0xFFF6FFFF;
+
+pub const HOLE_NAN_INT64: usize = ((HOLE_NAN_UPPER32 as usize) << 32) | HOLE_NAN_LOWER32 as usize;
+
+pub static HOLE_NAN_INT64_STATIC: rt::Const<usize> = rt::Const::new(HOLE_NAN_INT64);
+
+pub const UNDEFINED_NAN_INT64: usize = ((UNDEFINED_NAN_UPPER32 as usize) << 32) | UNDEFINED_NAN_LOWER32 as usize;
 
 #[inline]
-pub unsafe fn UndefinedNan() -> f64 { uint64_to_double(kUndefinedNanInt64) }
+pub unsafe fn undefined_nan() -> f64 { uint64_to_double(UNDEFINED_NAN_INT64) }
 
 /// ES6 section 20.1.2.6 Number.MAX_SAFE_INTEGER
 /// 2^53-1
-pub const kMaxSafeIntegerUint64: usize = (1 << 53) - 1;
+pub const MAX_SAFE_INTEGER_UINT64: usize = (1 << 53) - 1;
 
-pub const kMaxSafeInteger: f64 = 9007199254740991.0;
+pub const MAX_SAFE_INTEGER: f64 = 9007199254740991.0;
 
 /// ES6 section 21.1.2.8 Number.MIN_SAFE_INTEGER
-pub const kMinSafeInteger: f64 = -9007199254740991.0;
+pub const MIN_SAFE_INTEGER: f64 = -9007199254740991.0;
 
-pub const kMaxUInt32Double: f64 = 4294967295.0;
+pub const MAX_UINT32_DOUBLE: f64 = 4294967295.0;
 
 /// 2^52 - 1
-pub const kMaxAdditiveSafeInteger: isize = (1 << 52) - 1;
+pub const MAX_ADDITIVE_SAFE_INTEGER: isize = (1 << 52) - 1;
 
 /// - (2^52 - 1)
-pub const kMinAdditiveSafeInteger: isize = -(1 << 52) + 1;
+pub const MIN_ADDITIVE_SAFE_INTEGER: isize = -(1 << 52) + 1;
 
 /// 2^50 - 1
-pub const kMaxAdditiveSafeIntegerFeedback: isize = (1 << 50) - 1;
+pub const MAX_ADDITIVE_SAFE_INTEGER_FEEDBACK: isize = (1 << 50) - 1;
 
 /// - 2^50
-pub const kMinAdditiveSafeIntegerFeedback: isize = -(1 << 50);
+pub const MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK: isize = -(1 << 50);
 
-pub const kAdditiveSafeIntegerFeedbackBitLength: i32 = 51;
+pub const ADDITIVE_SAFE_INTEGER_FEEDBACK_BIT_LENGTH: i32 = 51;
 
 /// Number of bits to shift left before addition to detect potential overflow.
-pub const kAdditiveSafeIntegerFeedbackShift: i32 = 64 - kAdditiveSafeIntegerFeedbackBitLength;
+pub const ADDITIVE_SAFE_INTEGER_FEEDBACK_SHIFT: i32 = 64 - ADDITIVE_SAFE_INTEGER_FEEDBACK_BIT_LENGTH;
 
 /// The order of this enum has to be kept in sync with the predicates below.
-pub type VariableMode = u8;
-pub mod variable_mode {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VariableMode {
     /// User declared variables:
     /// declared via 'let' declarations (first lexical)
-    pub const kLet: u8 = 0;
+    Let,
     /// declared via 'const' declarations
-    pub const kConst: u8 = 1;
+    Const,
     /// declared via 'using' declaration for explicit resource management
-    pub const kUsing: u8 = 2;
+    Using,
     /// declared via 'await using' declaration for explicit resource
     /// management
     /// (last lexical)
-    pub const kAwaitUsing: u8 = 3;
+    AwaitUsing,
     /// declared via 'var', and 'function' declarations
-    pub const kVar: u8 = 4;
+    Var,
     /// Variables introduced by the compiler:
     /// temporary variables (not user-visible), stack-allocated
     /// unless the scope as a whole has forced context allocation
-    pub const kTemporary: u8 = 5;
+    Temporary,
     /// always require dynamic lookup (we don't know
     /// the declaration)
-    pub const kDynamic: u8 = 6;
+    Dynamic,
     /// requires dynamic lookup, but we know that the
     /// variable is global unless it has been shadowed
     /// by an eval-introduced variable
-    pub const kDynamicGlobal: u8 = 7;
+    DynamicGlobal,
     /// requires dynamic lookup, but we know that the
     /// variable is local and where it is unless it
     /// has been shadowed by an eval-introduced
     /// variable
-    pub const kDynamicLocal: u8 = 8;
+    DynamicLocal,
     /// Variables for private methods or accessors whose access require
     /// brand check. Declared only in class scopes by the compiler
     /// and allocated only in class contexts:
     /// Does not coexist with any other variable with the same
     /// name in the same scope.
-    pub const kPrivateMethod: u8 = 9;
+    PrivateMethod,
     /// Incompatible with variables with the same name but
-    /// any mode other than kPrivateGetterOnly. Transition to
-    /// kPrivateGetterAndSetter if a later declaration for the
-    /// same name with kPrivateGetterOnly is made.
-    pub const kPrivateSetterOnly: u8 = 10;
+    /// any mode other than PrivateGetterOnly. Transition to
+    /// PrivateGetterAndSetter if a later declaration for the
+    /// same name with PrivateGetterOnly is made.
+    PrivateSetterOnly,
     /// Incompatible with variables with the same name but
-    /// any mode other than kPrivateSetterOnly. Transition to
-    /// kPrivateGetterAndSetter if a later declaration for the
-    /// same name with kPrivateSetterOnly is made.
-    pub const kPrivateGetterOnly: u8 = 11;
+    /// any mode other than PrivateSetterOnly. Transition to
+    /// PrivateGetterAndSetter if a later declaration for the
+    /// same name with PrivateSetterOnly is made.
+    PrivateGetterOnly,
     /// Does not coexist with any other variable with the
     /// same name in the same scope.
-    pub const kPrivateGetterAndSetter: u8 = 12;
-    pub const kFirstImmutableLexicalVariableMode: u8 = kConst;
-    pub const kLastLexicalVariableMode: u8 = kAwaitUsing;
+    PrivateGetterAndSetter,
 }
 
-#[inline]
-pub unsafe fn ImmutableLexicalVariableModeToString(mode: VariableMode) -> *const i8 {
-    match mode {
-        variable_mode::kConst => c"const".as_ptr(),
-        variable_mode::kUsing => c"using".as_ptr(),
-        variable_mode::kAwaitUsing => c"await using".as_ptr(),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+impl VariableMode {
+    pub const FirstImmutableLexicalVariableMode: Self = Self::Const;
+
+    pub const LastLexicalVariableMode: Self = Self::AwaitUsing;
+}
+
+impl VariableMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn variable_mode(number: u8) -> Self {
+        if !matches!(number, 0..=12) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
     }
 }
 
-pub type VariableKind = u8;
-pub const NORMAL_VARIABLE: VariableKind = 0;
-pub const PARAMETER_VARIABLE: VariableKind = 1;
-pub const THIS_VARIABLE: VariableKind = 2;
-pub const SLOPPY_BLOCK_FUNCTION_VARIABLE: VariableKind = 3;
-pub const SLOPPY_FUNCTION_NAME_VARIABLE: VariableKind = 4;
-
 #[inline]
-pub unsafe fn IsDynamicVariableMode(mode: VariableMode) -> bool {
-    mode >= variable_mode::kDynamic && mode <= variable_mode::kDynamicLocal
+pub unsafe fn immutable_lexical_variable_mode_to_string(mode: VariableMode) -> *const i8 {
+    match mode {
+        VariableMode::Const => c"const".as_ptr(),
+        VariableMode::Using => c"using".as_ptr(),
+        VariableMode::AwaitUsing => c"await using".as_ptr(),
+        _ => unreachable!(),
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VariableKind {
+    NORMAL_VARIABLE,
+    PARAMETER_VARIABLE,
+    THIS_VARIABLE,
+    SLOPPY_BLOCK_FUNCTION_VARIABLE,
+    SLOPPY_FUNCTION_NAME_VARIABLE,
+}
+
+impl VariableKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn variable_kind(number: u8) -> Self {
+        if !matches!(number, 0..=4) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn IsDeclaredVariableMode(mode: VariableMode) -> bool {
-    // Implies that mode >= VariableMode::kLet.
-    const { assert!(variable_mode::kLet as i32 == 0) };
-    mode <= variable_mode::kVar
+pub unsafe fn is_dynamic_variable_mode(mode: VariableMode) -> bool {
+    mode as u8 >= VariableMode::Dynamic as u8 && mode as u8 <= VariableMode::DynamicLocal as u8
 }
 
 #[inline]
-pub unsafe fn IsPrivateAccessorVariableMode(mode: VariableMode) -> bool {
-    mode >= variable_mode::kPrivateSetterOnly && mode <= variable_mode::kPrivateGetterAndSetter
+pub unsafe fn is_declared_variable_mode(mode: VariableMode) -> bool {
+    // Implies that mode >= VariableMode::Let.
+    const { assert!(VariableMode::Let as i32 == 0) };
+    mode as u8 <= VariableMode::Var as u8
 }
 
 #[inline]
-pub unsafe fn IsPrivateMethodVariableMode(mode: VariableMode) -> bool { mode == variable_mode::kPrivateMethod }
+pub unsafe fn is_private_accessor_variable_mode(mode: VariableMode) -> bool {
+    mode as u8 >= VariableMode::PrivateSetterOnly as u8 && mode as u8 <= VariableMode::PrivateGetterAndSetter as u8
+}
 
-#[inline]
-pub unsafe fn IsPrivateMethodOrAccessorVariableMode(mode: VariableMode) -> bool {
-    IsPrivateMethodVariableMode(mode) || IsPrivateAccessorVariableMode(mode)
+pub unsafe fn is_private_accessor_variable_mode_plain(p0: u8) -> bool {
+    is_private_accessor_variable_mode(VariableMode::variable_mode(p0))
 }
 
 #[inline]
-pub unsafe fn IsSerializableVariableMode(mode: VariableMode) -> bool {
-    IsDeclaredVariableMode(mode) || IsPrivateMethodOrAccessorVariableMode(mode)
+pub unsafe fn is_private_method_variable_mode(mode: VariableMode) -> bool {
+    matches!(mode, VariableMode::PrivateMethod)
+}
+
+pub unsafe fn is_private_method_variable_mode_plain(p0: u8) -> bool {
+    is_private_method_variable_mode(VariableMode::variable_mode(p0))
 }
 
 #[inline]
-pub unsafe fn IsImmutableLexicalVariableMode(mode: VariableMode) -> bool {
-    mode >= variable_mode::kFirstImmutableLexicalVariableMode && mode <= variable_mode::kLastLexicalVariableMode
+pub unsafe fn is_private_method_or_accessor_variable_mode(mode: VariableMode) -> bool {
+    is_private_method_variable_mode(mode) || is_private_accessor_variable_mode(mode)
+}
+
+pub unsafe fn is_private_method_or_accessor_variable_mode_plain(p0: u8) -> bool {
+    is_private_method_or_accessor_variable_mode(VariableMode::variable_mode(p0))
 }
 
 #[inline]
-pub unsafe fn IsImmutableLexicalOrPrivateVariableMode(mode: VariableMode) -> bool {
-    IsImmutableLexicalVariableMode(mode) || IsPrivateMethodOrAccessorVariableMode(mode)
+pub unsafe fn is_serializable_variable_mode(mode: VariableMode) -> bool {
+    is_declared_variable_mode(mode) || is_private_method_or_accessor_variable_mode(mode)
 }
 
 #[inline]
-pub unsafe fn IsLexicalVariableMode(mode: VariableMode) -> bool {
-    // Implies that mode >= VariableMode::kLet.
-    const { assert!(variable_mode::kLet as i32 == 0) };
-    mode <= variable_mode::kLastLexicalVariableMode
+pub unsafe fn is_immutable_lexical_variable_mode(mode: VariableMode) -> bool {
+    mode as u8 >= VariableMode::FirstImmutableLexicalVariableMode as u8
+        && mode as u8 <= VariableMode::LastLexicalVariableMode as u8
 }
 
-pub type VariableLocation = u8;
-/// Before and during variable allocation, a variable whose location is
-/// not yet determined.  After allocation, a variable looked up as a
-/// property on the global object (and possibly absent).  name() is the
-/// variable name, index() is invalid.
-pub const UNALLOCATED: VariableLocation = 0;
-/// A slot in the parameter section on the stack.  index() is the
-/// parameter index, counting left-to-right.  The receiver is index -1;
-/// the first parameter is index 0.
-pub const PARAMETER: VariableLocation = 1;
-/// A slot in the local section on the stack.  index() is the variable
-/// index in the stack frame, starting at 0.
-pub const LOCAL: VariableLocation = 2;
-/// An indexed slot in a heap context.  index() is the variable index in
-/// the context object on the heap, starting at 0.  scope() is the
-/// corresponding scope.
-pub const CONTEXT: VariableLocation = 3;
-/// A named slot in a heap context.  name() is the variable name in the
-/// context object on the heap, with lookup starting at the current
-/// context.  index() is invalid.
-pub const LOOKUP: VariableLocation = 4;
-/// A named slot in a module's export table.
-pub const MODULE: VariableLocation = 5;
-/// An indexed slot in a script context. index() is the variable
-/// index in the context object on the heap, starting at 0.
-/// Important: REPL_GLOBAL variables from different scripts with the
-///            same name share a single script context slot. Every
-///            script context will reserve a slot, but only one will be used.
-/// REPL_GLOBAL variables are stored in script contexts, but accessed like
-/// globals, i.e. they always require a lookup at runtime to find the right
-/// script context.
-pub const REPL_GLOBAL: VariableLocation = 6;
-pub const kLastVariableLocation: VariableLocation = REPL_GLOBAL;
-
-/// ES6 specifies declarative environment records with mutable and immutable
-/// bindings that can be in two states: initialized and uninitialized.
-/// When accessing a binding, it needs to be checked for initialization.
-/// However in the following cases the binding is initialized immediately
-/// after creation so the initialization check can always be skipped:
-///
-/// 1. Var declared local variables.
-///      var foo;
-/// 2. A local variable introduced by a function declaration.
-///      function foo() {}
-/// 3. Parameters
-///      function x(foo) {}
-/// 4. Catch bound variables.
-///      try {} catch (foo) {}
-/// 6. Function name variables of named function expressions.
-///      var x = function foo() {}
-/// 7. Implicit binding of 'this'.
-/// 8. Implicit binding of 'arguments' in functions.
-///
-/// The following enum specifies a flag that indicates if the binding needs a
-/// distinct initialization step (kNeedsInitialization) or if the binding is
-/// immediately initialized upon creation (kCreatedInitialized).
-pub type InitializationFlag = u8;
-pub const kNeedsInitialization: InitializationFlag = 0;
-pub const kCreatedInitialized: InitializationFlag = 1;
-
-/// Static variables can only be used with the class in the closest
-/// class scope as receivers.
-pub type IsStaticFlag = u8;
-pub mod is_static_flag {
-    pub const kNotStatic: u8 = 0;
-    pub const kStatic: u8 = 1;
+#[inline]
+pub unsafe fn is_immutable_lexical_or_private_variable_mode(mode: VariableMode) -> bool {
+    is_immutable_lexical_variable_mode(mode) || is_private_method_or_accessor_variable_mode(mode)
 }
 
-pub type MaybeAssignedFlag = u8;
-pub const kNotAssigned: MaybeAssignedFlag = 0;
-pub const kMaybeAssigned: MaybeAssignedFlag = 1;
+#[inline]
+pub unsafe fn is_lexical_variable_mode(mode: VariableMode) -> bool {
+    // Implies that mode >= VariableMode::Let.
+    const { assert!(VariableMode::Let as i32 == 0) };
+    mode as u8 <= VariableMode::LastLexicalVariableMode as u8
+}
 
-pub type InterpreterPushArgsMode = u32;
-pub mod interpreter_push_args_mode {
-    pub const kArrayFunction: u32 = 0;
-    pub const kWithFinalSpread: u32 = 1;
-    pub const kOther: u32 = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VariableLocation {
+    /// Before and during variable allocation, a variable whose location is
+    /// not yet determined.  After allocation, a variable looked up as a
+    /// property on the global object (and possibly absent).  name() is the
+    /// variable name, index() is invalid.
+    UNALLOCATED,
+    /// A slot in the parameter section on the stack.  index() is the
+    /// parameter index, counting left-to-right.  The receiver is index -1;
+    /// the first parameter is index 0.
+    PARAMETER,
+    /// A slot in the local section on the stack.  index() is the variable
+    /// index in the stack frame, starting at 0.
+    LOCAL,
+    /// An indexed slot in a heap context.  index() is the variable index in
+    /// the context object on the heap, starting at 0.  scope() is the
+    /// corresponding scope.
+    CONTEXT,
+    /// A named slot in a heap context.  name() is the variable name in the
+    /// context object on the heap, with lookup starting at the current
+    /// context.  index() is invalid.
+    LOOKUP,
+    /// A named slot in a module's export table.
+    MODULE,
+    /// An indexed slot in a script context. index() is the variable
+    /// index in the context object on the heap, starting at 0.
+    /// Important: REPL_GLOBAL variables from different scripts with the
+    ///            same name share a single script context slot. Every
+    ///            script context will reserve a slot, but only one will be used.
+    /// REPL_GLOBAL variables are stored in script contexts, but accessed like
+    /// globals, i.e. they always require a lookup at runtime to find the right
+    /// script context.
+    REPL_GLOBAL,
+}
+
+impl VariableLocation {
+    pub const LastVariableLocation: Self = Self::REPL_GLOBAL;
+}
+
+impl VariableLocation {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn variable_location(number: u8) -> Self {
+        if !matches!(number, 0..=6) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl InitializationFlag {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn initialization_flag(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InitializationFlag {
+    NeedsInitialization,
+    CreatedInitialized,
+}
+
+impl IsStaticFlag {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn is_static_flag(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsStaticFlag {
+    NotStatic,
+    Static,
+}
+
+impl MaybeAssignedFlag {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn maybe_assigned_flag(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MaybeAssignedFlag {
+    NotAssigned,
+    MaybeAssigned,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InterpreterPushArgsMode {
+    ArrayFunction,
+    WithFinalSpread,
+    Other,
 }
 
 #[repr(C)]
@@ -1554,151 +2008,166 @@ pub struct BinaryOperationFeedback {
     pub _empty: u8,
 }
 
-pub type BinaryOperationFeedback_Type = u32;
-impl BinaryOperationFeedback {
-    pub const kNone: BinaryOperationFeedback_Type = 0;
-    pub const kSignedSmall: BinaryOperationFeedback_Type = 1;
-    pub const kSignedSmallInputs: BinaryOperationFeedback_Type = 3;
-    pub const kAdditiveSafeInteger: BinaryOperationFeedback_Type = 7;
-    pub const kNumber: BinaryOperationFeedback_Type = 0xF;
-    pub const kNumberOrOddball: BinaryOperationFeedback_Type = 0x1F;
-    pub const kBigInt64: BinaryOperationFeedback_Type = 0x20;
-    pub const kBigInt: BinaryOperationFeedback_Type = 0x60;
-    pub const kString: BinaryOperationFeedback_Type = 0x80;
-    pub const kStringWrapper: BinaryOperationFeedback_Type = 0x100;
-    pub const kStringOrStringWrapper: BinaryOperationFeedback_Type = 0x180;
-    pub const kAny: BinaryOperationFeedback_Type = 0x1FF;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BinaryOperationFeedbackType {
+    None = 0,
+    SignedSmall = 1,
+    SignedSmallInputs = 3,
+    AdditiveSafeInteger = 7,
+    Number = 0xF,
+    NumberOrOddball = 0x1F,
+    BigInt64 = 0x20,
+    BigInt = 0x60,
+    String = 0x80,
+    StringWrapper = 0x100,
+    StringOrStringWrapper = 0x180,
+    Any = 0x1FF,
 }
 
 /// clang-format off
-pub type BinaryOperationFeedback_TypeIndex = u8;
-pub mod binary_operation_feedback_type_index {
-    pub const kNone: u8 = 0;
-    pub const kSignedSmall: u8 = 1;
-    pub const kSignedSmallInputs: u8 = 2;
-    pub const kAdditiveSafeInteger: u8 = 3;
-    pub const kNumber: u8 = 4;
-    pub const kNumberOrOddball: u8 = 5;
-    pub const kBigInt64: u8 = 6;
-    pub const kBigInt: u8 = 7;
-    pub const kString: u8 = 8;
-    pub const kStringWrapper: u8 = 9;
-    pub const kStringOrStringWrapper: u8 = 10;
-    pub const kAny: u8 = 11;
-    pub const kFirstTypeIndex: u8 = kNone;
-    pub const kLastTypeIndex: u8 = kAny;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BinaryOperationFeedbackTypeIndex {
+    None,
+    SignedSmall,
+    SignedSmallInputs,
+    AdditiveSafeInteger,
+    Number,
+    NumberOrOddball,
+    BigInt64,
+    BigInt,
+    String,
+    StringWrapper,
+    StringOrStringWrapper,
+    Any,
+}
+
+impl BinaryOperationFeedbackTypeIndex {
+    pub const FirstTypeIndex: Self = Self::None;
+
+    pub const LastTypeIndex: Self = Self::Any;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BinaryOperationFeedbackTransitionMap {
+    pub map: [[u8; BinaryOperationFeedback::TRANSITION_MAP_STRIDE as usize];
+        BinaryOperationFeedback::NUM_TYPE_INDICES as usize],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BinaryOperationFeedbackFeedbackEncodeTable {
+    pub lut: [u8; (BinaryOperationFeedbackType::Any as u32 + 1) as usize],
+}
+
+impl BinaryOperationFeedbackTypeIndex {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn type_index(number: u8) -> Self {
+        if !matches!(number, 0..=11) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl BinaryOperationFeedback {
-    pub const kNumTypeIndices: u32 = binary_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
+    pub const NUM_TYPE_INDICES: u32 = BinaryOperationFeedbackTypeIndex::LastTypeIndex as u32 + 1;
 
     /// round up to 2^x for better memory access
-    pub const kTransitionMapStride: u32 = 16;
+    pub const TRANSITION_MAP_STRIDE: u32 = 16;
 
     #[inline]
-    pub unsafe fn DecodeTypeIndex(index: BinaryOperationFeedback_TypeIndex) -> BinaryOperationFeedback_Type {
+    pub unsafe fn decode_type_index(index: BinaryOperationFeedbackTypeIndex) -> BinaryOperationFeedbackType {
         match index {
-            binary_operation_feedback_type_index::kNone => return Self::kNone,
-            binary_operation_feedback_type_index::kSignedSmall => return Self::kSignedSmall,
-            binary_operation_feedback_type_index::kSignedSmallInputs => return Self::kSignedSmallInputs,
-            binary_operation_feedback_type_index::kAdditiveSafeInteger => return Self::kAdditiveSafeInteger,
-            binary_operation_feedback_type_index::kNumber => return Self::kNumber,
-            binary_operation_feedback_type_index::kNumberOrOddball => return Self::kNumberOrOddball,
-            binary_operation_feedback_type_index::kBigInt64 => return Self::kBigInt64,
-            binary_operation_feedback_type_index::kBigInt => return Self::kBigInt,
-            binary_operation_feedback_type_index::kString => return Self::kString,
-            binary_operation_feedback_type_index::kStringWrapper => return Self::kStringWrapper,
-            binary_operation_feedback_type_index::kStringOrStringWrapper => return Self::kStringOrStringWrapper,
-            binary_operation_feedback_type_index::kAny => return Self::kAny,
-            _ => {}
+            BinaryOperationFeedbackTypeIndex::None => BinaryOperationFeedbackType::None,
+            BinaryOperationFeedbackTypeIndex::SignedSmall => BinaryOperationFeedbackType::SignedSmall,
+            BinaryOperationFeedbackTypeIndex::SignedSmallInputs => BinaryOperationFeedbackType::SignedSmallInputs,
+            BinaryOperationFeedbackTypeIndex::AdditiveSafeInteger => BinaryOperationFeedbackType::AdditiveSafeInteger,
+            BinaryOperationFeedbackTypeIndex::Number => BinaryOperationFeedbackType::Number,
+            BinaryOperationFeedbackTypeIndex::NumberOrOddball => BinaryOperationFeedbackType::NumberOrOddball,
+            BinaryOperationFeedbackTypeIndex::BigInt64 => BinaryOperationFeedbackType::BigInt64,
+            BinaryOperationFeedbackTypeIndex::BigInt => BinaryOperationFeedbackType::BigInt,
+            BinaryOperationFeedbackTypeIndex::String => BinaryOperationFeedbackType::String,
+            BinaryOperationFeedbackTypeIndex::StringWrapper => BinaryOperationFeedbackType::StringWrapper,
+            BinaryOperationFeedbackTypeIndex::StringOrStringWrapper => {
+                BinaryOperationFeedbackType::StringOrStringWrapper
+            }
+            BinaryOperationFeedbackTypeIndex::Any => BinaryOperationFeedbackType::Any,
         }
-        Self::kAny
     }
 
     #[inline]
-    pub unsafe fn TypeIndexToString(index: BinaryOperationFeedback_TypeIndex) -> *const i8 {
+    pub unsafe fn type_index_to_string(index: BinaryOperationFeedbackTypeIndex) -> *const i8 {
         match index {
-            binary_operation_feedback_type_index::kNone => return c"None".as_ptr(),
-            binary_operation_feedback_type_index::kSignedSmall => return c"SignedSmall".as_ptr(),
-            binary_operation_feedback_type_index::kSignedSmallInputs => return c"SignedSmallInputs".as_ptr(),
-            binary_operation_feedback_type_index::kAdditiveSafeInteger => return c"AdditiveSafeInteger".as_ptr(),
-            binary_operation_feedback_type_index::kNumber => return c"Number".as_ptr(),
-            binary_operation_feedback_type_index::kNumberOrOddball => return c"NumberOrOddball".as_ptr(),
-            binary_operation_feedback_type_index::kBigInt64 => return c"BigInt64".as_ptr(),
-            binary_operation_feedback_type_index::kBigInt => return c"BigInt".as_ptr(),
-            binary_operation_feedback_type_index::kString => return c"String".as_ptr(),
-            binary_operation_feedback_type_index::kStringWrapper => return c"StringWrapper".as_ptr(),
-            binary_operation_feedback_type_index::kStringOrStringWrapper => return c"StringOrStringWrapper".as_ptr(),
-            binary_operation_feedback_type_index::kAny => return c"Any".as_ptr(),
-            _ => {}
+            BinaryOperationFeedbackTypeIndex::None => c"None".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::SignedSmallInputs => c"SignedSmallInputs".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::AdditiveSafeInteger => c"AdditiveSafeInteger".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::Number => c"Number".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::BigInt => c"BigInt".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::String => c"String".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::StringWrapper => c"StringWrapper".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::StringOrStringWrapper => c"StringOrStringWrapper".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::Any => c"Any".as_ptr(),
         }
-        c"Unknown".as_ptr()
     }
 
     #[inline]
-    pub unsafe fn CombineTypeIndex(
-        a: BinaryOperationFeedback_TypeIndex,
-        b: BinaryOperationFeedback_TypeIndex,
-    ) -> BinaryOperationFeedback_TypeIndex {
-        let type_a = Self::DecodeTypeIndex(a);
-        let type_b = Self::DecodeTypeIndex(b);
-        let combined_feedback_value = type_a | type_b;
-        Self::CalculateTypeIndex(combined_feedback_value)
+    pub unsafe fn combine_type_index(
+        a: BinaryOperationFeedbackTypeIndex,
+        b: BinaryOperationFeedbackTypeIndex,
+    ) -> BinaryOperationFeedbackTypeIndex {
+        let type_a = Self::decode_type_index(a);
+        let type_b = Self::decode_type_index(b);
+        let combined_feedback_value = type_a as u32 | type_b as u32;
+        Self::calculate_type_index(combined_feedback_value)
     }
 
     #[inline]
-    pub unsafe fn CalculateTypeIndex(feedback_value: u32) -> BinaryOperationFeedback_TypeIndex {
-        if (Self::kNone & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kNone;
+    pub unsafe fn calculate_type_index(feedback_value: u32) -> BinaryOperationFeedbackTypeIndex {
+        if (BinaryOperationFeedbackType::None as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::None;
         }
-        if (Self::kSignedSmall & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kSignedSmall;
+        if (BinaryOperationFeedbackType::SignedSmall as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::SignedSmall;
         }
-        if (Self::kSignedSmallInputs & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kSignedSmallInputs;
+        if (BinaryOperationFeedbackType::SignedSmallInputs as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::SignedSmallInputs;
         }
-        if (Self::kAdditiveSafeInteger & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kAdditiveSafeInteger;
+        if (BinaryOperationFeedbackType::AdditiveSafeInteger as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::AdditiveSafeInteger;
         }
-        if (Self::kNumber & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kNumber;
+        if (BinaryOperationFeedbackType::Number as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::Number;
         }
-        if (Self::kNumberOrOddball & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kNumberOrOddball;
+        if (BinaryOperationFeedbackType::NumberOrOddball as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::NumberOrOddball;
         }
-        if (Self::kBigInt64 & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kBigInt64;
+        if (BinaryOperationFeedbackType::BigInt64 as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::BigInt64;
         }
-        if (Self::kBigInt & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kBigInt;
+        if (BinaryOperationFeedbackType::BigInt as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::BigInt;
         }
-        if (Self::kString & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kString;
+        if (BinaryOperationFeedbackType::String as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::String;
         }
-        if (Self::kStringWrapper & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kStringWrapper;
+        if (BinaryOperationFeedbackType::StringWrapper as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::StringWrapper;
         }
-        if (Self::kStringOrStringWrapper & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kStringOrStringWrapper;
+        if (BinaryOperationFeedbackType::StringOrStringWrapper as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::StringOrStringWrapper;
         }
-        if (Self::kAny & feedback_value) == feedback_value {
-            return binary_operation_feedback_type_index::kAny;
+        if (BinaryOperationFeedbackType::Any as u32 & feedback_value) == feedback_value {
+            return BinaryOperationFeedbackTypeIndex::Any;
         }
-        binary_operation_feedback_type_index::kAny
+        BinaryOperationFeedbackTypeIndex::Any
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOperationFeedback_TransitionMap {
-    pub map: [[u8; BinaryOperationFeedback::kTransitionMapStride as usize];
-        BinaryOperationFeedback::kNumTypeIndices as usize],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOperationFeedback_FeedbackEncodeTable {
-    pub lut: [u8; (BinaryOperationFeedback::kAny + 1) as usize],
 }
 
 #[repr(C)]
@@ -1707,205 +2176,216 @@ pub struct CompareOperationFeedback {
     pub _empty: u8,
 }
 
-pub type CompareOperationFeedback_Enum = u32;
+pub type CompareOperationFeedbackEnum = u32;
 impl CompareOperationFeedback {
-    pub const kSignedSmallFlag: CompareOperationFeedback_Enum = 1 << 0;
-    pub const kOtherNumberFlag: CompareOperationFeedback_Enum = 1 << 1;
-    pub const kBooleanFlag: CompareOperationFeedback_Enum = 1 << 2;
-    pub const kNullOrUndefinedFlag: CompareOperationFeedback_Enum = 1 << 3;
-    pub const kInternalizedStringFlag: CompareOperationFeedback_Enum = 1 << 4;
-    pub const kOtherStringFlag: CompareOperationFeedback_Enum = 1 << 5;
-    pub const kSymbolFlag: CompareOperationFeedback_Enum = 1 << 6;
-    pub const kBigInt64Flag: CompareOperationFeedback_Enum = 1 << 7;
-    pub const kOtherBigIntFlag: CompareOperationFeedback_Enum = 1 << 8;
-    pub const kReceiverFlag: CompareOperationFeedback_Enum = 1 << 9;
-    pub const kAnyMask: CompareOperationFeedback_Enum = 0x3FF;
+    pub const SIGNED_SMALL_FLAG: CompareOperationFeedbackEnum = 1 << 0;
+    pub const OTHER_NUMBER_FLAG: CompareOperationFeedbackEnum = 1 << 1;
+    pub const BOOLEAN_FLAG: CompareOperationFeedbackEnum = 1 << 2;
+    pub const NULL_OR_UNDEFINED_FLAG: CompareOperationFeedbackEnum = 1 << 3;
+    pub const INTERNALIZED_STRING_FLAG: CompareOperationFeedbackEnum = 1 << 4;
+    pub const OTHER_STRING_FLAG: CompareOperationFeedbackEnum = 1 << 5;
+    pub const SYMBOL_FLAG: CompareOperationFeedbackEnum = 1 << 6;
+    pub const BIGINT64_FLAG: CompareOperationFeedbackEnum = 1 << 7;
+    pub const OTHER_BIGINT_FLAG: CompareOperationFeedbackEnum = 1 << 8;
+    pub const RECEIVER_FLAG: CompareOperationFeedbackEnum = 1 << 9;
+    pub const ANY_MASK: CompareOperationFeedbackEnum = 0x3FF;
 }
 
-pub type CompareOperationFeedback_Type = u32;
-impl CompareOperationFeedback {
-    pub const kNone: CompareOperationFeedback_Type = 0;
-    pub const kBoolean: CompareOperationFeedback_Type = Self::kBooleanFlag;
-    pub const kNullOrUndefined: CompareOperationFeedback_Type = Self::kNullOrUndefinedFlag;
-    pub const kOddball: CompareOperationFeedback_Type = Self::kBoolean | Self::kNullOrUndefined;
-    pub const kSignedSmall: CompareOperationFeedback_Type = Self::kSignedSmallFlag;
-    pub const kNumber: CompareOperationFeedback_Type = Self::kSignedSmall | Self::kOtherNumberFlag;
-    pub const kNumberOrBoolean: CompareOperationFeedback_Type = Self::kNumber | Self::kBoolean;
-    pub const kNumberOrOddball: CompareOperationFeedback_Type = Self::kNumber | Self::kOddball;
-    pub const kInternalizedString: CompareOperationFeedback_Type = Self::kInternalizedStringFlag;
-    pub const kString: CompareOperationFeedback_Type = Self::kInternalizedString | Self::kOtherStringFlag;
-    pub const kStringOrOddball: CompareOperationFeedback_Type = Self::kString | Self::kOddball;
-    pub const kReceiver: CompareOperationFeedback_Type = Self::kReceiverFlag;
-    pub const kReceiverOrNullOrUndefined: CompareOperationFeedback_Type = Self::kReceiver | Self::kNullOrUndefined;
-    pub const kBigInt64: CompareOperationFeedback_Type = Self::kBigInt64Flag;
-    pub const kBigInt: CompareOperationFeedback_Type = Self::kBigInt64Flag | Self::kOtherBigIntFlag;
-    pub const kSymbol: CompareOperationFeedback_Type = Self::kSymbolFlag;
-    pub const kAny: CompareOperationFeedback_Type = Self::kAnyMask;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompareOperationFeedbackType {
+    None = 0,
+    Boolean = 4,
+    NullOrUndefined = 8,
+    Oddball = 12,
+    SignedSmall = 1,
+    Number = 3,
+    NumberOrBoolean = 7,
+    NumberOrOddball = 15,
+    InternalizedString,
+    String = 48,
+    StringOrOddball = 60,
+    Receiver = 512,
+    ReceiverOrNullOrUndefined = 520,
+    BigInt64 = 128,
+    BigInt = 384,
+    Symbol = 64,
+    Any = 1023,
 }
 
 /// clang-format off
-pub type CompareOperationFeedback_TypeIndex = u8;
-pub mod compare_operation_feedback_type_index {
-    pub const kNone: u8 = 0;
-    pub const kBoolean: u8 = 1;
-    pub const kNullOrUndefined: u8 = 2;
-    pub const kOddball: u8 = 3;
-    pub const kSignedSmall: u8 = 4;
-    pub const kNumber: u8 = 5;
-    pub const kNumberOrBoolean: u8 = 6;
-    pub const kNumberOrOddball: u8 = 7;
-    pub const kInternalizedString: u8 = 8;
-    pub const kString: u8 = 9;
-    pub const kStringOrOddball: u8 = 10;
-    pub const kReceiver: u8 = 11;
-    pub const kReceiverOrNullOrUndefined: u8 = 12;
-    pub const kBigInt64: u8 = 13;
-    pub const kBigInt: u8 = 14;
-    pub const kSymbol: u8 = 15;
-    pub const kAny: u8 = 16;
-    pub const kFirstTypeIndex: u8 = kNone;
-    pub const kLastTypeIndex: u8 = kAny;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompareOperationFeedbackTypeIndex {
+    None,
+    Boolean,
+    NullOrUndefined,
+    Oddball,
+    SignedSmall,
+    Number,
+    NumberOrBoolean,
+    NumberOrOddball,
+    InternalizedString,
+    String,
+    StringOrOddball,
+    Receiver,
+    ReceiverOrNullOrUndefined,
+    BigInt64,
+    BigInt,
+    Symbol,
+    Any,
+}
+
+impl CompareOperationFeedbackTypeIndex {
+    pub const FirstTypeIndex: Self = Self::None;
+
+    pub const LastTypeIndex: Self = Self::Any;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CompareOperationFeedbackTransitionMap {
+    pub map: [[u8; CompareOperationFeedback::TRANSITION_MAP_STRIDE as usize];
+        CompareOperationFeedback::NUM_TYPE_INDICES as usize],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CompareOperationFeedbackFeedbackEncodeTable {
+    pub lut: [u8; (CompareOperationFeedbackType::Any as u32 + 1) as usize],
+}
+
+impl CompareOperationFeedbackTypeIndex {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn type_index(number: u8) -> Self {
+        if !matches!(number, 0..=16) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl CompareOperationFeedback {
     #[inline]
-    pub unsafe fn DecodeTypeIndex(index: CompareOperationFeedback_TypeIndex) -> CompareOperationFeedback_Type {
+    pub unsafe fn decode_type_index(index: CompareOperationFeedbackTypeIndex) -> CompareOperationFeedbackType {
         match index {
-            compare_operation_feedback_type_index::kNone => return Self::kNone,
-            compare_operation_feedback_type_index::kBoolean => return Self::kBoolean,
-            compare_operation_feedback_type_index::kNullOrUndefined => return Self::kNullOrUndefined,
-            compare_operation_feedback_type_index::kOddball => return Self::kOddball,
-            compare_operation_feedback_type_index::kSignedSmall => return Self::kSignedSmall,
-            compare_operation_feedback_type_index::kNumber => return Self::kNumber,
-            compare_operation_feedback_type_index::kNumberOrBoolean => return Self::kNumberOrBoolean,
-            compare_operation_feedback_type_index::kNumberOrOddball => return Self::kNumberOrOddball,
-            compare_operation_feedback_type_index::kInternalizedString => return Self::kInternalizedString,
-            compare_operation_feedback_type_index::kString => return Self::kString,
-            compare_operation_feedback_type_index::kStringOrOddball => return Self::kStringOrOddball,
-            compare_operation_feedback_type_index::kReceiver => return Self::kReceiver,
-            compare_operation_feedback_type_index::kReceiverOrNullOrUndefined => {
-                return Self::kReceiverOrNullOrUndefined;
+            CompareOperationFeedbackTypeIndex::None => CompareOperationFeedbackType::None,
+            CompareOperationFeedbackTypeIndex::Boolean => CompareOperationFeedbackType::Boolean,
+            CompareOperationFeedbackTypeIndex::NullOrUndefined => CompareOperationFeedbackType::NullOrUndefined,
+            CompareOperationFeedbackTypeIndex::Oddball => CompareOperationFeedbackType::Oddball,
+            CompareOperationFeedbackTypeIndex::SignedSmall => CompareOperationFeedbackType::SignedSmall,
+            CompareOperationFeedbackTypeIndex::Number => CompareOperationFeedbackType::Number,
+            CompareOperationFeedbackTypeIndex::NumberOrBoolean => CompareOperationFeedbackType::NumberOrBoolean,
+            CompareOperationFeedbackTypeIndex::NumberOrOddball => CompareOperationFeedbackType::NumberOrOddball,
+            CompareOperationFeedbackTypeIndex::InternalizedString => CompareOperationFeedbackType::InternalizedString,
+            CompareOperationFeedbackTypeIndex::String => CompareOperationFeedbackType::String,
+            CompareOperationFeedbackTypeIndex::StringOrOddball => CompareOperationFeedbackType::StringOrOddball,
+            CompareOperationFeedbackTypeIndex::Receiver => CompareOperationFeedbackType::Receiver,
+            CompareOperationFeedbackTypeIndex::ReceiverOrNullOrUndefined => {
+                CompareOperationFeedbackType::ReceiverOrNullOrUndefined
             }
-            compare_operation_feedback_type_index::kBigInt64 => return Self::kBigInt64,
-            compare_operation_feedback_type_index::kBigInt => return Self::kBigInt,
-            compare_operation_feedback_type_index::kSymbol => return Self::kSymbol,
-            compare_operation_feedback_type_index::kAny => return Self::kAny,
-            _ => {}
+            CompareOperationFeedbackTypeIndex::BigInt64 => CompareOperationFeedbackType::BigInt64,
+            CompareOperationFeedbackTypeIndex::BigInt => CompareOperationFeedbackType::BigInt,
+            CompareOperationFeedbackTypeIndex::Symbol => CompareOperationFeedbackType::Symbol,
+            CompareOperationFeedbackTypeIndex::Any => CompareOperationFeedbackType::Any,
         }
-        Self::kAny
     }
 
     #[inline]
-    pub unsafe fn TypeIndexToString(index: CompareOperationFeedback_TypeIndex) -> *const i8 {
+    pub unsafe fn type_index_to_string(index: CompareOperationFeedbackTypeIndex) -> *const i8 {
         match index {
-            compare_operation_feedback_type_index::kNone => return c"None".as_ptr(),
-            compare_operation_feedback_type_index::kBoolean => return c"Boolean".as_ptr(),
-            compare_operation_feedback_type_index::kNullOrUndefined => return c"NullOrUndefined".as_ptr(),
-            compare_operation_feedback_type_index::kOddball => return c"Oddball".as_ptr(),
-            compare_operation_feedback_type_index::kSignedSmall => return c"SignedSmall".as_ptr(),
-            compare_operation_feedback_type_index::kNumber => return c"Number".as_ptr(),
-            compare_operation_feedback_type_index::kNumberOrBoolean => return c"NumberOrBoolean".as_ptr(),
-            compare_operation_feedback_type_index::kNumberOrOddball => return c"NumberOrOddball".as_ptr(),
-            compare_operation_feedback_type_index::kInternalizedString => return c"InternalizedString".as_ptr(),
-            compare_operation_feedback_type_index::kString => return c"String".as_ptr(),
-            compare_operation_feedback_type_index::kStringOrOddball => return c"StringOrOddball".as_ptr(),
-            compare_operation_feedback_type_index::kReceiver => return c"Receiver".as_ptr(),
-            compare_operation_feedback_type_index::kReceiverOrNullOrUndefined => {
-                return c"ReceiverOrNullOrUndefined".as_ptr();
-            }
-            compare_operation_feedback_type_index::kBigInt64 => return c"BigInt64".as_ptr(),
-            compare_operation_feedback_type_index::kBigInt => return c"BigInt".as_ptr(),
-            compare_operation_feedback_type_index::kSymbol => return c"Symbol".as_ptr(),
-            compare_operation_feedback_type_index::kAny => return c"Any".as_ptr(),
-            _ => {}
+            CompareOperationFeedbackTypeIndex::None => c"None".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Boolean => c"Boolean".as_ptr(),
+            CompareOperationFeedbackTypeIndex::NullOrUndefined => c"NullOrUndefined".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Oddball => c"Oddball".as_ptr(),
+            CompareOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Number => c"Number".as_ptr(),
+            CompareOperationFeedbackTypeIndex::NumberOrBoolean => c"NumberOrBoolean".as_ptr(),
+            CompareOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".as_ptr(),
+            CompareOperationFeedbackTypeIndex::InternalizedString => c"InternalizedString".as_ptr(),
+            CompareOperationFeedbackTypeIndex::String => c"String".as_ptr(),
+            CompareOperationFeedbackTypeIndex::StringOrOddball => c"StringOrOddball".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Receiver => c"Receiver".as_ptr(),
+            CompareOperationFeedbackTypeIndex::ReceiverOrNullOrUndefined => c"ReceiverOrNullOrUndefined".as_ptr(),
+            CompareOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".as_ptr(),
+            CompareOperationFeedbackTypeIndex::BigInt => c"BigInt".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Symbol => c"Symbol".as_ptr(),
+            CompareOperationFeedbackTypeIndex::Any => c"Any".as_ptr(),
         }
-        c"Unknown".as_ptr()
     }
 
-    pub const kNumTypeIndices: u32 = compare_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
+    pub const NUM_TYPE_INDICES: u32 = CompareOperationFeedbackTypeIndex::LastTypeIndex as u32 + 1;
 
     /// round up to 2^x for better memory access
-    pub const kTransitionMapStride: u32 = 32;
+    pub const TRANSITION_MAP_STRIDE: u32 = 32;
 
     #[inline]
-    pub unsafe fn CombineTypeIndex(
-        a: CompareOperationFeedback_TypeIndex,
-        b: CompareOperationFeedback_TypeIndex,
-    ) -> CompareOperationFeedback_TypeIndex {
-        let type_a = Self::DecodeTypeIndex(a);
-        let type_b = Self::DecodeTypeIndex(b);
-        let combined_feedback_value = type_a | type_b;
-        Self::CalculateTypeIndex(combined_feedback_value)
+    pub unsafe fn combine_type_index(
+        a: CompareOperationFeedbackTypeIndex,
+        b: CompareOperationFeedbackTypeIndex,
+    ) -> CompareOperationFeedbackTypeIndex {
+        let type_a = Self::decode_type_index(a);
+        let type_b = Self::decode_type_index(b);
+        let combined_feedback_value = type_a as u32 | type_b as u32;
+        Self::calculate_type_index(combined_feedback_value)
     }
 
     #[inline]
-    pub unsafe fn CalculateTypeIndex(feedback_value: u32) -> CompareOperationFeedback_TypeIndex {
-        if (Self::kNone & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kNone;
+    pub unsafe fn calculate_type_index(feedback_value: u32) -> CompareOperationFeedbackTypeIndex {
+        if (CompareOperationFeedbackType::None as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::None;
         }
-        if (Self::kBoolean & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kBoolean;
+        if (CompareOperationFeedbackType::Boolean as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Boolean;
         }
-        if (Self::kNullOrUndefined & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kNullOrUndefined;
+        if (CompareOperationFeedbackType::NullOrUndefined as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::NullOrUndefined;
         }
-        if (Self::kOddball & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kOddball;
+        if (CompareOperationFeedbackType::Oddball as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Oddball;
         }
-        if (Self::kSignedSmall & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kSignedSmall;
+        if (CompareOperationFeedbackType::SignedSmall as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::SignedSmall;
         }
-        if (Self::kNumber & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kNumber;
+        if (CompareOperationFeedbackType::Number as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Number;
         }
-        if (Self::kNumberOrBoolean & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kNumberOrBoolean;
+        if (CompareOperationFeedbackType::NumberOrBoolean as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::NumberOrBoolean;
         }
-        if (Self::kNumberOrOddball & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kNumberOrOddball;
+        if (CompareOperationFeedbackType::NumberOrOddball as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::NumberOrOddball;
         }
-        if (Self::kInternalizedString & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kInternalizedString;
+        if (CompareOperationFeedbackType::InternalizedString as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::InternalizedString;
         }
-        if (Self::kString & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kString;
+        if (CompareOperationFeedbackType::String as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::String;
         }
-        if (Self::kStringOrOddball & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kStringOrOddball;
+        if (CompareOperationFeedbackType::StringOrOddball as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::StringOrOddball;
         }
-        if (Self::kReceiver & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kReceiver;
+        if (CompareOperationFeedbackType::Receiver as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Receiver;
         }
-        if (Self::kReceiverOrNullOrUndefined & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kReceiverOrNullOrUndefined;
+        if (CompareOperationFeedbackType::ReceiverOrNullOrUndefined as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::ReceiverOrNullOrUndefined;
         }
-        if (Self::kBigInt64 & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kBigInt64;
+        if (CompareOperationFeedbackType::BigInt64 as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::BigInt64;
         }
-        if (Self::kBigInt & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kBigInt;
+        if (CompareOperationFeedbackType::BigInt as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::BigInt;
         }
-        if (Self::kSymbol & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kSymbol;
+        if (CompareOperationFeedbackType::Symbol as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Symbol;
         }
-        if (Self::kAny & feedback_value) == feedback_value {
-            return compare_operation_feedback_type_index::kAny;
+        if (CompareOperationFeedbackType::Any as u32 & feedback_value) == feedback_value {
+            return CompareOperationFeedbackTypeIndex::Any;
         }
-        compare_operation_feedback_type_index::kAny
+        CompareOperationFeedbackTypeIndex::Any
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CompareOperationFeedback_TransitionMap {
-    pub map: [[u8; CompareOperationFeedback::kTransitionMapStride as usize];
-        CompareOperationFeedback::kNumTypeIndices as usize],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CompareOperationFeedback_FeedbackEncodeTable {
-    pub lut: [u8; (CompareOperationFeedback::kAny + 1) as usize],
 }
 
 #[repr(C)]
@@ -1914,166 +2394,200 @@ pub struct TypeOfFeedback {
     pub _empty: u8,
 }
 
-pub type TypeOfFeedback_Result_ = u32;
+pub type TypeOfFeedbackResult = u32;
 impl TypeOfFeedback {
-    pub const kNone: TypeOfFeedback_Result_ = 0;
-    pub const kSmi: TypeOfFeedback_Result_ = 1;
-    pub const kHeapNumber: TypeOfFeedback_Result_ = 1 << 1;
-    pub const kFunction: TypeOfFeedback_Result_ = 1 << 2;
-    pub const kString: TypeOfFeedback_Result_ = 1 << 3;
-    pub const kNumber: TypeOfFeedback_Result_ = Self::kHeapNumber | Self::kSmi;
-    pub const kAny: TypeOfFeedback_Result_ = Self::kSmi | Self::kHeapNumber | Self::kFunction | Self::kString;
+    pub const NONE: TypeOfFeedbackResult = 0;
+    pub const SMI: TypeOfFeedbackResult = 1;
+    pub const HEAP_NUMBER: TypeOfFeedbackResult = 1 << 1;
+    pub const FUNCTION: TypeOfFeedbackResult = 1 << 2;
+    pub const STRING: TypeOfFeedbackResult = 1 << 3;
+    pub const NUMBER: TypeOfFeedbackResult = Self::HEAP_NUMBER | Self::SMI;
+    pub const ANY: TypeOfFeedbackResult = Self::SMI | Self::HEAP_NUMBER | Self::FUNCTION | Self::STRING;
 }
 
 /// Type feedback is encoded in such a way that, we can combine the feedback
 /// at different points by performing an 'OR' operation. Type feedback moves
 /// to a more generic type when we combine feedback.
-/// kNone -> kEnumCacheKeysAndIndices -> kEnumCacheKeys -> kAny
-/// kNone -> kEnumeratorHolder -> kAny
-pub type ForInFeedback = u8;
-pub mod for_in_feedback {
-    pub const kNone: u8 = 0;
-    pub const kEnumCacheKeysAndIndices: u8 = 1;
-    pub const kEnumCacheKeys: u8 = 3;
-    pub const kEnumeratorHolder: u8 = 6;
-    pub const kAny: u8 = 7;
+/// kNone -> EnumCacheKeysAndIndices -> EnumCacheKeys -> kAny
+/// kNone -> EnumeratorHolder -> kAny
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ForInFeedback {
+    None = 0,
+    EnumCacheKeysAndIndices = 1,
+    EnumCacheKeys = 3,
+    EnumeratorHolder = 6,
+    Any = 7,
+}
+
+impl ForInFeedback {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn for_in_feedback(number: u8) -> Self {
+        if !matches!(number, 0..=1 | 3 | 6..=7) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 const _: () = assert!(
-    (for_in_feedback::kNone as i32 | for_in_feedback::kEnumCacheKeysAndIndices as i32)
-        == for_in_feedback::kEnumCacheKeysAndIndices as i32
+    (ForInFeedback::None as i32 | ForInFeedback::EnumCacheKeysAndIndices as i32)
+        == ForInFeedback::EnumCacheKeysAndIndices as i32
 );
 
 const _: () = assert!(
-    (for_in_feedback::kEnumCacheKeysAndIndices as i32 | for_in_feedback::kEnumCacheKeys as i32)
-        == for_in_feedback::kEnumCacheKeys as i32
+    (ForInFeedback::EnumCacheKeysAndIndices as i32 | ForInFeedback::EnumCacheKeys as i32)
+        == ForInFeedback::EnumCacheKeys as i32
+);
+
+const _: () = assert!((ForInFeedback::EnumCacheKeys as i32 | ForInFeedback::Any as i32) == ForInFeedback::Any as i32);
+
+const _: () = assert!(
+    (ForInFeedback::None as i32 | ForInFeedback::EnumeratorHolder as i32) == ForInFeedback::EnumeratorHolder as i32
+);
+
+const _: () = assert!(
+    (ForInFeedback::EnumCacheKeysAndIndices as i32 | ForInFeedback::EnumeratorHolder as i32)
+        == ForInFeedback::Any as i32
+);
+
+const _: () = assert!(
+    (ForInFeedback::EnumCacheKeys as i32 | ForInFeedback::EnumeratorHolder as i32) == ForInFeedback::Any as i32
 );
 
 const _: () =
-    assert!((for_in_feedback::kEnumCacheKeys as i32 | for_in_feedback::kAny as i32) == for_in_feedback::kAny as i32);
+    assert!((ForInFeedback::EnumeratorHolder as i32 | ForInFeedback::Any as i32) == ForInFeedback::Any as i32);
 
-const _: () = assert!(
-    (for_in_feedback::kNone as i32 | for_in_feedback::kEnumeratorHolder as i32)
-        == for_in_feedback::kEnumeratorHolder as i32
-);
-
-const _: () = assert!(
-    (for_in_feedback::kEnumCacheKeysAndIndices as i32 | for_in_feedback::kEnumeratorHolder as i32)
-        == for_in_feedback::kAny as i32
-);
-
-const _: () = assert!(
-    (for_in_feedback::kEnumCacheKeys as i32 | for_in_feedback::kEnumeratorHolder as i32)
-        == for_in_feedback::kAny as i32
-);
-
-const _: () =
-    assert!((for_in_feedback::kEnumeratorHolder as i32 | for_in_feedback::kAny as i32) == for_in_feedback::kAny as i32);
-
-pub type UnicodeEncoding = u8;
-pub mod unicode_encoding {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UnicodeEncoding {
     /// Different unicode encodings in a |word32|:
     /// hi 16bits -> trailing surrogate or 0, low 16bits -> lead surrogate
-    pub const UTF16: u8 = 0;
+    UTF16,
     /// full UTF32 code unit / Unicode codepoint
-    pub const UTF32: u8 = 1;
+    UTF32,
 }
 
-pub type IterationKind = i32;
-pub mod iteration_kind {
-    pub const kKeys: i32 = 0;
-    pub const kValues: i32 = 1;
-    pub const kEntries: i32 = 2;
+impl UnicodeEncoding {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn unicode_encoding(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl IterationKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn iteration_kind(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IterationKind {
+    Keys,
+    Values,
+    Entries,
 }
 
 #[inline]
-pub unsafe fn op_shl_IterationKind(os: *mut ostream, kind: IterationKind) -> *mut ostream {
+pub unsafe fn print_iteration_kind(os: *mut basic_ostream, kind: IterationKind) -> *mut basic_ostream {
     match kind {
-        iteration_kind::kKeys => return op_shl_char_traits_i8_i8_ptr(os, c"IterationKind::kKeys".as_ptr()),
-        iteration_kind::kValues => return op_shl_char_traits_i8_i8_ptr(os, c"IterationKind::kValues".as_ptr()),
-        iteration_kind::kEntries => return op_shl_char_traits_i8_i8_ptr(os, c"IterationKind::kEntries".as_ptr()),
-        _ => {}
+        IterationKind::Keys => print_str(os, c"IterationKind::kKeys".as_ptr()),
+        IterationKind::Values => print_str(os, c"IterationKind::kValues".as_ptr()),
+        IterationKind::Entries => print_str(os, c"IterationKind::kEntries".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub type CollectionKind = i32;
-pub mod collection_kind {
-    pub const kMap: i32 = 0;
-    pub const kSet: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CollectionKind {
+    Map,
+    Set,
 }
 
 #[inline]
-pub unsafe fn op_shl_CollectionKind(os: *mut ostream, kind: CollectionKind) -> *mut ostream {
+pub unsafe fn print_collection_kind(os: *mut basic_ostream, kind: CollectionKind) -> *mut basic_ostream {
     match kind {
-        collection_kind::kMap => return op_shl_char_traits_i8_i8_ptr(os, c"CollectionKind::kMap".as_ptr()),
-        collection_kind::kSet => return op_shl_char_traits_i8_i8_ptr(os, c"CollectionKind::kSet".as_ptr()),
-        _ => {}
+        CollectionKind::Map => print_str(os, c"CollectionKind::kMap".as_ptr()),
+        CollectionKind::Set => print_str(os, c"CollectionKind::kSet".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub type IsolateExecutionModeFlag = u8;
-pub mod isolate_execution_mode_flag {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsolateExecutionModeFlag {
     /// Default execution mode.
-    pub const kNoFlags: u8 = 0;
+    NoFlags = 0,
     /// Set if the Isolate is being profiled. Causes collection of extra compile
     /// info.
-    pub const kIsProfiling: u8 = 1 << 0;
+    IsProfiling = 1 << 0,
     /// Set if side effect checking is enabled for the Isolate.
-    /// See Debug::StartSideEffectCheckMode().
-    pub const kCheckSideEffects: u8 = 1 << 1;
+    /// See Debug::start_side_effect_check_mode().
+    CheckSideEffects = 1 << 1,
 }
 
-pub type IsolateMarkingFlag = u8;
-pub mod isolate_marking_flag {
-    pub const kNoMarking: u8 = 0;
-    pub const kLocalMajorMarking: u8 = 1 << 0;
-    pub const kLocalMinorMarking: u8 = 1 << 1;
-    pub const kSharedMarking: u8 = 1 << 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsolateMarkingFlag {
+    NoMarking = 0,
+    LocalMajorMarking = 1 << 0,
+    LocalMinorMarking = 1 << 1,
+    SharedMarking = 1 << 2,
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<u8> {
-    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn bitor(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<IsolateMarkingFlag, u8> {
+    flags::bitor::<IsolateMarkingFlag, u8>(<Flags<IsolateMarkingFlag, u8>>::from_flag_isolate_marking_flag(lhs), rhs)
 }
 
-/// Flags for the runtime function kDefineKeyedOwnPropertyInLiteral.
+/// Flags for the runtime function DefineKeyedOwnPropertyInLiteral.
 /// - Whether the function name should be set or not.
-pub type DefineKeyedOwnPropertyInLiteralFlag = i32;
-pub mod define_keyed_own_property_in_literal_flag {
-    pub const kNoFlags: i32 = 0;
-    pub const kSetFunctionName: i32 = 1 << 0;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DefineKeyedOwnPropertyInLiteralFlag {
+    NoFlags = 0,
+    SetFunctionName = 1 << 0,
 }
 
-pub type DefineKeyedOwnPropertyFlag = i32;
-pub mod define_keyed_own_property_flag {
-    pub const kNoFlags: i32 = 0;
-    pub const kSetFunctionName: i32 = 1 << 0;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DefineKeyedOwnPropertyFlag {
+    NoFlags = 0,
+    SetFunctionName = 1 << 0,
 }
 
 pub type ExternalArrayType = u32;
-pub const kExternalInt8Array: ExternalArrayType = 1;
-pub const kExternalUint8Array: ExternalArrayType = 2;
-pub const kExternalInt16Array: ExternalArrayType = 3;
-pub const kExternalUint16Array: ExternalArrayType = 4;
-pub const kExternalInt32Array: ExternalArrayType = 5;
-pub const kExternalUint32Array: ExternalArrayType = 6;
-pub const kExternalFloat16Array: ExternalArrayType = 7;
-pub const kExternalFloat32Array: ExternalArrayType = 8;
-pub const kExternalFloat64Array: ExternalArrayType = 9;
-pub const kExternalUint8ClampedArray: ExternalArrayType = 10;
-pub const kExternalBigInt64Array: ExternalArrayType = 11;
-pub const kExternalBigUint64Array: ExternalArrayType = 12;
+pub const EXTERNAL_INT8_ARRAY: ExternalArrayType = 1;
+pub const EXTERNAL_UINT8_ARRAY: ExternalArrayType = 2;
+pub const EXTERNAL_INT16_ARRAY: ExternalArrayType = 3;
+pub const EXTERNAL_UINT16_ARRAY: ExternalArrayType = 4;
+pub const EXTERNAL_INT32_ARRAY: ExternalArrayType = 5;
+pub const EXTERNAL_UINT32_ARRAY: ExternalArrayType = 6;
+pub const EXTERNAL_FLOAT16_ARRAY: ExternalArrayType = 7;
+pub const EXTERNAL_FLOAT32_ARRAY: ExternalArrayType = 8;
+pub const EXTERNAL_FLOAT64_ARRAY: ExternalArrayType = 9;
+pub const EXTERNAL_UINT8_CLAMPED_ARRAY: ExternalArrayType = 10;
+pub const EXTERNAL_BIGINT64_ARRAY: ExternalArrayType = 11;
+pub const EXTERNAL_BIG_UINT64_ARRAY: ExternalArrayType = 12;
 
 /// State machine:
-/// S(tate)0: kPending
-/// S1: kEarlySparkplug
-/// S2: kDelayMaglev
-/// S3: kEarlyMaglev
-/// S4: kEarlyTurbofan
-/// S5: kNormal
+/// S(tate)0: Pending
+/// S1: EarlySparkplug
+/// S2: DelayMaglev
+/// S3: EarlyMaglev
+/// S4: EarlyTurbofan
+/// S5: Normal
 ///
 /// C(ondition)0: sparkplug compile
 /// C1: maglev compile
@@ -2089,80 +2603,113 @@ pub const kExternalBigUint64Array: ExternalArrayType = 12;
 ///                 C2            C5
 ///                 |             |
 ///                 --> S2        --> S5
-pub type CachedTieringDecision = i32;
-pub mod cached_tiering_decision {
-    pub const kPending: i32 = 0;
-    pub const kEarlySparkplug: i32 = 1;
-    pub const kDelayMaglev: i32 = 2;
-    pub const kEarlyMaglev: i32 = 3;
-    pub const kEarlyTurbofan: i32 = 4;
-    pub const kNormal: i32 = 5;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CachedTieringDecision {
+    Pending,
+    EarlySparkplug,
+    DelayMaglev,
+    EarlyMaglev,
+    EarlyTurbofan,
+    Normal,
 }
 
-pub type SpeculationMode = i32;
-pub mod speculation_mode {
-    pub const kAllowSpeculation: i32 = 0;
-    pub const kDisallowBoundsCheckSpeculation: i32 = 1;
-    pub const kDisallowSpeculation: i32 = 3;
+impl CachedTieringDecision {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn cached_tiering_decision(number: i32) -> Self {
+        if !matches!(number, 0..=5) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub type CallFeedbackContent = i32;
-pub mod call_feedback_content {
-    pub const kTarget: i32 = 0;
-    pub const kReceiver: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SpeculationMode {
+    AllowSpeculation = 0,
+    DisallowBoundsCheckSpeculation = 1,
+    DisallowSpeculation = 3,
+}
+
+impl SpeculationMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn speculation_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1 | 3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl CallFeedbackContent {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn call_feedback_content(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallFeedbackContent {
+    Target,
+    Receiver,
 }
 
 #[inline]
-pub unsafe fn op_shl_SpeculationMode(os: *mut ostream, speculation_mode: SpeculationMode) -> *mut ostream {
+pub unsafe fn print_speculation_mode(os: *mut basic_ostream, speculation_mode: SpeculationMode) -> *mut basic_ostream {
     match speculation_mode {
-        speculation_mode::kAllowSpeculation => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"SpeculationMode::kAllowSpeculation".as_ptr());
+        SpeculationMode::AllowSpeculation => print_str(os, c"SpeculationMode::kAllowSpeculation".as_ptr()),
+        SpeculationMode::DisallowBoundsCheckSpeculation => {
+            print_str(os, c"SpeculationMode::kDisallowBoundsCheckSpeculation".as_ptr())
         }
-        speculation_mode::kDisallowBoundsCheckSpeculation => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"SpeculationMode::kDisallowBoundsCheckSpeculation".as_ptr());
-        }
-        speculation_mode::kDisallowSpeculation => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"SpeculationMode::kDisallowSpeculation".as_ptr());
-        }
-        _ => {}
+        SpeculationMode::DisallowSpeculation => print_str(os, c"SpeculationMode::kDisallowSpeculation".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub type BlockingBehavior = i32;
-pub mod blocking_behavior {
-    pub const kBlock: i32 = 0;
-    pub const kDontBlock: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BlockingBehavior {
+    Block,
+    DontBlock,
 }
 
-pub type ConcurrencyMode = u8;
-pub mod concurrency_mode {
-    pub const kSynchronous: u8 = 0;
-    pub const kConcurrent: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ConcurrencyMode {
+    Synchronous,
+    Concurrent,
 }
 
 #[inline]
-pub unsafe fn IsSynchronous(mode: ConcurrencyMode) -> bool { mode == concurrency_mode::kSynchronous }
+pub unsafe fn is_synchronous(mode: ConcurrencyMode) -> bool { matches!(mode, ConcurrencyMode::Synchronous) }
 
 #[inline]
-pub unsafe fn IsConcurrent(mode: ConcurrencyMode) -> bool { mode == concurrency_mode::kConcurrent }
+pub unsafe fn is_concurrent(mode: ConcurrencyMode) -> bool { matches!(mode, ConcurrencyMode::Concurrent) }
 
 #[inline]
-pub unsafe fn ToString_ConcurrencyMode(mode: ConcurrencyMode) -> *const i8 {
+pub unsafe fn to_string_concurrency_mode(mode: ConcurrencyMode) -> *const i8 {
     match mode {
-        concurrency_mode::kSynchronous => return c"ConcurrencyMode::kSynchronous".as_ptr(),
-        concurrency_mode::kConcurrent => return c"ConcurrencyMode::kConcurrent".as_ptr(),
-        _ => {}
+        ConcurrencyMode::Synchronous => c"ConcurrencyMode::kSynchronous".as_ptr(),
+        ConcurrencyMode::Concurrent => c"ConcurrencyMode::kConcurrent".as_ptr(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, shared: StrongAlias<SharedFlagTag, bool>) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(
+pub unsafe fn print_shared_flag(
+    os: *mut basic_ostream,
+    shared: StrongAlias<SharedFlagTag, bool>,
+) -> *mut basic_ostream {
+    print_str(
         os,
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
             c"shared".as_ptr()
         } else {
             c"non-shared".as_ptr()
@@ -2170,140 +2717,181 @@ pub unsafe fn op_shl(os: *mut ostream, shared: StrongAlias<SharedFlagTag, bool>)
     )
 }
 
+#[cfg(feature = "v8")]
+impl PrintOpcode<StrongAlias<SharedFlagTag, bool>> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, shared: StrongAlias<SharedFlagTag, bool>) -> Self { print_shared_flag(os, shared) }
+}
+
 /// An architecture independent representation of the sets of registers available
 /// for instruction creation.
-pub type AliasingKind = i32;
-pub mod aliasing_kind {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AliasingKind {
     /// Registers alias a single register of every other size (e.g. Intel).
-    pub const kOverlap: i32 = 0;
+    Overlap,
     /// Registers alias two registers of the next smaller size (e.g. ARM).
-    pub const kCombine: i32 = 1;
+    Combine,
     /// SIMD128 Registers are independent of every other size (e.g Riscv)
-    pub const kIndependent: i32 = 2;
+    Independent,
 }
 
-pub type KeyedAccessLoadMode = u8;
-pub mod keyed_access_load_mode {
-    pub const kInBounds: u8 = 0;
-    pub const kHandleOOB: u8 = 1;
-    pub const kHandleHoles: u8 = 2;
-    pub const kHandleOOBAndHoles: u8 = 3;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyedAccessLoadMode {
+    InBounds = 0,
+    HandleOOB = 1,
+    HandleHoles = 2,
+    HandleOOBAndHoles = 3,
+}
+
+impl KeyedAccessLoadMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn keyed_access_load_mode(number: u8) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn CreateKeyedAccessLoadMode(handle_oob: bool, handle_holes: bool) -> KeyedAccessLoadMode {
-    handle_oob as KeyedAccessLoadMode | ((handle_holes as KeyedAccessLoadMode) << 1)
+pub unsafe fn create_keyed_access_load_mode(handle_oob: bool, handle_holes: bool) -> KeyedAccessLoadMode {
+    KeyedAccessLoadMode::keyed_access_load_mode((handle_oob as i32 | ((handle_holes as i32) << 1)) as u8)
 }
 
 #[inline]
-pub unsafe fn GeneralizeKeyedAccessLoadMode(
+pub unsafe fn generalize_keyed_access_load_mode(
     mode1: KeyedAccessLoadMode,
     mode2: KeyedAccessLoadMode,
 ) -> KeyedAccessLoadMode {
-    mode1 | mode2
+    KeyedAccessLoadMode::keyed_access_load_mode((mode1 as i32 | mode2 as i32) as u8)
 }
 
 #[inline]
-pub unsafe fn LoadModeHandlesOOB(load_mode: KeyedAccessLoadMode) -> bool {
-    (load_mode & keyed_access_load_mode::kHandleOOB) != 0
+pub unsafe fn load_mode_handles_oob(load_mode: KeyedAccessLoadMode) -> bool {
+    (load_mode as i32 & KeyedAccessLoadMode::HandleOOB as i32) != 0
 }
 
 #[inline]
-pub unsafe fn LoadModeHandlesHoles(load_mode: KeyedAccessLoadMode) -> bool {
-    (load_mode & keyed_access_load_mode::kHandleHoles) != 0
+pub unsafe fn load_mode_handles_holes(load_mode: KeyedAccessLoadMode) -> bool {
+    (load_mode as i32 & KeyedAccessLoadMode::HandleHoles as i32) != 0
 }
 
-pub type KeyedAccessStoreMode = u8;
-pub mod keyed_access_store_mode {
-    pub const kInBounds: u8 = 0;
-    pub const kGrowAndHandleCOW: u8 = 1;
-    pub const kIgnoreTypedArrayOOB: u8 = 2;
-    pub const kHandleCOW: u8 = 3;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyedAccessStoreMode {
+    InBounds,
+    GrowAndHandleCOW,
+    IgnoreTypedArrayOOB,
+    HandleCOW,
 }
 
-#[inline]
-pub unsafe fn op_shl_KeyedAccessStoreMode(os: *mut ostream, mode: KeyedAccessStoreMode) -> *mut ostream {
-    match mode {
-        keyed_access_store_mode::kInBounds => return op_shl_char_traits_i8_i8_ptr(os, c"kInBounds".as_ptr()),
-        keyed_access_store_mode::kGrowAndHandleCOW => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"kGrowAndHandleCOW".as_ptr());
+impl KeyedAccessStoreMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn keyed_access_store_mode(number: u8) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
         }
-        keyed_access_store_mode::kIgnoreTypedArrayOOB => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"kIgnoreTypedArrayOOB".as_ptr());
-        }
-        keyed_access_store_mode::kHandleCOW => return op_shl_char_traits_i8_i8_ptr(os, c"kHandleCOW".as_ptr()),
-        _ => {}
+        unsafe { std::mem::transmute(number) }
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub type MutableMode = u32;
-pub const MUTABLE: MutableMode = 0;
-pub const IMMUTABLE: MutableMode = 1;
-
-#[inline]
-pub unsafe fn StoreModeIsInBounds(store_mode: KeyedAccessStoreMode) -> bool {
-    store_mode == keyed_access_store_mode::kInBounds
 }
 
 #[inline]
-pub unsafe fn StoreModeHandlesCOW(store_mode: KeyedAccessStoreMode) -> bool {
-    store_mode == keyed_access_store_mode::kHandleCOW || store_mode == keyed_access_store_mode::kGrowAndHandleCOW
+pub unsafe fn print_keyed_access_store_mode(os: *mut basic_ostream, mode: KeyedAccessStoreMode) -> *mut basic_ostream {
+    match mode {
+        KeyedAccessStoreMode::InBounds => print_str(os, c"kInBounds".as_ptr()),
+        KeyedAccessStoreMode::GrowAndHandleCOW => print_str(os, c"kGrowAndHandleCOW".as_ptr()),
+        KeyedAccessStoreMode::IgnoreTypedArrayOOB => print_str(os, c"kIgnoreTypedArrayOOB".as_ptr()),
+        KeyedAccessStoreMode::HandleCOW => print_str(os, c"kHandleCOW".as_ptr()),
+    }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MutableMode {
+    MUTABLE,
+    IMMUTABLE,
 }
 
 #[inline]
-pub unsafe fn StoreModeSupportsTypeArray(store_mode: KeyedAccessStoreMode) -> bool {
-    store_mode == keyed_access_store_mode::kInBounds || store_mode == keyed_access_store_mode::kIgnoreTypedArrayOOB
+pub unsafe fn store_mode_is_in_bounds(store_mode: KeyedAccessStoreMode) -> bool {
+    matches!(store_mode, KeyedAccessStoreMode::InBounds)
 }
 
 #[inline]
-pub unsafe fn StoreModeIgnoresTypeArrayOOB(store_mode: KeyedAccessStoreMode) -> bool {
-    store_mode == keyed_access_store_mode::kIgnoreTypedArrayOOB
+pub unsafe fn store_mode_handles_cow(store_mode: KeyedAccessStoreMode) -> bool {
+    matches!(store_mode, KeyedAccessStoreMode::HandleCOW | KeyedAccessStoreMode::GrowAndHandleCOW)
 }
 
 #[inline]
-pub unsafe fn StoreModeCanGrow(store_mode: KeyedAccessStoreMode) -> bool {
-    store_mode == keyed_access_store_mode::kGrowAndHandleCOW
+pub unsafe fn store_mode_supports_type_array(store_mode: KeyedAccessStoreMode) -> bool {
+    matches!(store_mode, KeyedAccessStoreMode::InBounds | KeyedAccessStoreMode::IgnoreTypedArrayOOB)
 }
 
-pub type IcCheckType = i32;
-pub mod ic_check_type {
-    pub const kElement: i32 = 0;
-    pub const kProperty: i32 = 1;
+#[inline]
+pub unsafe fn store_mode_ignores_type_array_oob(store_mode: KeyedAccessStoreMode) -> bool {
+    matches!(store_mode, KeyedAccessStoreMode::IgnoreTypedArrayOOB)
+}
+
+#[inline]
+pub unsafe fn store_mode_can_grow(store_mode: KeyedAccessStoreMode) -> bool {
+    matches!(store_mode, KeyedAccessStoreMode::GrowAndHandleCOW)
+}
+
+impl IcCheckType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn ic_check_type(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IcCheckType {
+    Element,
+    Property,
 }
 
 /// Helper stubs can be called in different ways depending on where the target
 /// code is located and how the call sequence is expected to look like:
-///  - CodeObject: Call on-heap {Code} object via {RelocInfo::CODE_TARGET}.
+///  - code_object: Call on-heap {Code} object via {RelocInfo::CODE_TARGET}.
 ///  - WasmRuntimeStub: Call native {WasmCode} stub via
 ///    {RelocInfo::WASM_STUB_CALL}.
 ///  - BuiltinPointer: Call a builtin based on a builtin pointer with dynamic
 ///    contents. If builtins are embedded, we call directly into off-heap code
 ///    without going through the on-heap Code trampoline.
-pub type StubCallMode = i32;
-pub mod stub_call_mode {
-    pub const kCallCodeObject: i32 = 0;
-    pub const kCallWasmRuntimeStub: i32 = 1;
-    pub const kCallBuiltinPointer: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StubCallMode {
+    CallCodeObject,
+    CallWasmRuntimeStub,
+    CallBuiltinPointer,
 }
 
-pub const kInvalidInfoId: i32 = -1;
+pub const INVALID_INFO_ID: i32 = -1;
 
-pub const kFunctionLiteralIdTopLevel: i32 = 0;
+pub const FUNCTION_LITERAL_ID_TOP_LEVEL: i32 = 0;
 
-pub const kSwissNameDictionaryInitialCapacity: u32 = 4;
+pub const SWISS_NAME_DICTIONARY_INITIAL_CAPACITY: u32 = 4;
 
-pub const kSmallOrderedHashSetMinCapacity: i32 = 4;
+pub const SMALL_ORDERED_HASH_SET_MIN_CAPACITY: i32 = 4;
 
-pub const kSmallOrderedHashMapMinCapacity: i32 = 4;
-
-#[cfg(feature = "v8")]
-pub const kAdapt: StrongAlias<AdaptArgumentsTag, bool> =
-    StrongAlias::<AdaptArgumentsTag, bool> { value_: true, _of: std::marker::PhantomData };
+pub const SMALL_ORDERED_HASH_MAP_MIN_CAPACITY: i32 = 4;
 
 #[cfg(feature = "v8")]
-pub const kDontAdapt: StrongAlias<AdaptArgumentsTag, bool> =
-    StrongAlias::<AdaptArgumentsTag, bool> { value_: false, _of: std::marker::PhantomData };
+pub const ADAPT: StrongAlias<AdaptArgumentsTag, bool> =
+    StrongAlias::<AdaptArgumentsTag, bool> { value: true, _of: std::marker::PhantomData };
+
+#[cfg(feature = "v8")]
+pub const DONT_ADAPT: StrongAlias<AdaptArgumentsTag, bool> =
+    StrongAlias::<AdaptArgumentsTag, bool> { value: false, _of: std::marker::PhantomData };
 
 pub const kJSArgcReceiverSlots: i32 = 1;
 
@@ -2311,114 +2899,139 @@ pub const kDontAdaptArgumentsSentinel: u16 = 0;
 
 /// Helper to get the parameter count for functions with JS linkage.
 #[inline]
-pub unsafe fn JSParameterCount(param_count_without_receiver: i32) -> i32 {
+pub unsafe fn js_parameter_count(param_count_without_receiver: i32) -> i32 {
     param_count_without_receiver.wrapping_add(kJSArgcReceiverSlots)
 }
 
 /// A special {Parameter} index for JSCalls that represents the closure.
 /// The constant is defined here for accessibility (without having to include TF
 /// internals), even though it is mostly relevant to Turbofan.
-pub const kJSCallClosureParameterIndex: i32 = -1;
+pub const JS_CALL_CLOSURE_PARAMETER_INDEX: i32 = -1;
 
-pub const kMinParameterIndex: i32 = kJSCallClosureParameterIndex;
+pub const MIN_PARAMETER_INDEX: i32 = JS_CALL_CLOSURE_PARAMETER_INDEX;
 
 /// Opaque data type for identifying stack frames. Used extensively
 /// by the debugger.
 /// ID_MIN_VALUE and ID_MAX_VALUE are specified to ensure that enumeration type
 /// has correct value range (see Issue 830 for more details).
 pub type StackFrameId = i32;
-pub const ID_MIN_VALUE: StackFrameId = kMinInt;
-pub const ID_MAX_VALUE: StackFrameId = kMaxInt;
+pub const ID_MIN_VALUE: StackFrameId = MIN_INT;
+pub const ID_MAX_VALUE: StackFrameId = MAX_INT;
 pub const NO_ID: StackFrameId = 0;
 
-pub type ExceptionStatus = bool;
-pub mod exception_status {
-    pub const kException: bool = false;
-    pub const kSuccess: bool = true;
+impl ExceptionStatus {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn exception_status(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExceptionStatus {
+    Exception = 0,
+    Success = 1,
 }
 
 #[inline(always)]
-pub unsafe fn op_lnot(status: ExceptionStatus) -> bool { !status }
+pub unsafe fn not(status: ExceptionStatus) -> bool { matches!(status, ExceptionStatus::Exception) }
 
-/// Used in the ScopeInfo flags fields for the function name variable for named
-/// function expressions, and for the receiver. Must be declared here so that it
-/// can be used in Torque.
-pub type VariableAllocationInfo = i32;
-pub mod variable_allocation_info {
-    pub const NONE: i32 = 0;
-    pub const STACK: i32 = 1;
-    pub const CONTEXT: i32 = 2;
-    pub const UNUSED: i32 = 3;
+impl VariableAllocationInfo {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn variable_allocation_info(number: i32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VariableAllocationInfo {
+    NONE,
+    STACK,
+    CONTEXT,
+    UNUSED,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PtrComprCageBase {
-    pub address_: usize,
+    pub address: usize,
 }
 
 impl PtrComprCageBase {
     #[inline]
-    pub unsafe fn new(address: usize) -> Self { Self { address_: address } }
+    pub unsafe fn new(address: usize) -> Self { Self { address } }
 
     #[inline]
-    pub unsafe fn address(self) -> usize { self.address_ }
+    pub unsafe fn address(self) -> usize { self.address }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.address_ == other.address_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct int31_t {
-    pub value_: i32,
+    pub value: i32,
 }
 
 impl int31_t {
     #[inline]
     pub unsafe fn new(value: i32) -> Self {
         // NOLINT(runtime/explicit)
-        Self { value_: value }
+        Self { value }
     }
 
     #[inline]
-    pub unsafe fn to_i32(self) -> i32 { self.value_ }
+    pub unsafe fn to_i32(self) -> i32 { self.value }
 }
 
-pub type PropertiesEnumerationMode = u32;
-/// String and then Symbol properties according to the spec
-/// https://tc39.es/ecma262/#sec-object.assign
-pub const kEnumerationOrder: PropertiesEnumerationMode = 0;
-/// Order of property addition
-pub const kPropertyAdditionOrder: PropertiesEnumerationMode = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertiesEnumerationMode {
+    /// String and then Symbol properties according to the spec
+    /// https://tc39.es/ecma262/#sec-object.assign
+    EnumerationOrder,
+    /// Order of property addition
+    PropertyAdditionOrder,
+}
 
-pub type StringTransitionStrategy = i32;
-pub mod string_transition_strategy {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StringTransitionStrategy {
     /// The string must be transitioned to a new representation by first copying.
-    pub const kCopy: i32 = 0;
+    Copy,
     /// The string can be transitioned in-place by changing its map.
-    pub const kInPlace: i32 = 1;
+    InPlace,
     /// The string is already transitioned to the desired representation.
-    pub const kAlreadyTransitioned: i32 = 2;
+    AlreadyTransitioned,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointer {
-    pub value_: u32,
+    pub value: u32,
 }
 
 impl WasmCodePointer {
-    pub const kWasmCodePointerTableEntrySize: u32 = (kSystemPointerSize + kUInt64Size) as u32;
+    pub const WASM_CODE_POINTER_TABLE_ENTRY_SIZE: u32 = (SYSTEM_POINTER_SIZE + UINT64_SIZE) as u32;
 
-    pub const kIndexSpaceSize: u32 =
-        (kWasmCodePointerTableReservationSize / Self::kWasmCodePointerTableEntrySize as usize) as u32;
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: u32::MAX } }
+    pub const INDEX_SPACE_SIZE: u32 =
+        (WASM_CODE_POINTER_TABLE_RESERVATION_SIZE / Self::WASM_CODE_POINTER_TABLE_ENTRY_SIZE as usize) as u32;
 
     #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self {
+    pub unsafe fn new() -> Self { Self { value: u32::MAX } }
+
+    #[inline]
+    pub unsafe fn with_value(value: u32) -> Self {
         // Most `WasmCodePointer`s are stored in trusted space (in
         // `WasmInternalFunction` and `WasmDispatchTable`). A few rare pointers are
         // stored in untrusted space, like feedback data. We need to be careful
@@ -2427,51 +3040,83 @@ impl WasmCodePointer {
         // This DCHECK does not protect against anything but catches such cases
         // earlier.
         // Calls via WasmCodePointer to already mask the value to avoid OOB reads.
-        Self { value_: value }
+        Self { value }
     }
 
     #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
+    pub unsafe fn value(self) -> u32 { self.value }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.value_ == other.value_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.value == other.value }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.value_ != other.value_ }
+    pub unsafe fn ne(self, other: Self) -> bool { self.value != other.value }
 }
 
-pub const kInvalidWasmSignatureHash: usize = !0;
-
-pub type CallJumpMode = i32;
-pub mod call_jump_mode {
-    pub const kCall: i32 = 0;
-    pub const kTailCall: i32 = 1;
+impl New for WasmCodePointer {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmCodePointer::new() }
 }
 
-pub const kPreallocatedNumberStringTableSize: u32 = 100;
-
-pub type PrimitiveType = i32;
-pub mod primitive_type {
-    pub const kBoolean: i32 = 0;
-    pub const kNumber: i32 = 1;
-    pub const kString: i32 = 2;
-    pub const kSymbol: i32 = 3;
+pub trait AbslHashValue<T>: Sized {
+    unsafe fn absl_hash_value(h: MixingHashState, code_pointer: T) -> MixingHashState;
 }
 
-pub type SilenceNanMode = i32;
-pub mod silence_nan_mode {
-    pub const kSilenceUndefined: i32 = 0;
-    pub const kPreserveUndefined: i32 = 1;
+#[cfg(feature = "v8")]
+impl AbslHashValue<WasmCodePointer> for MixingHashState {
+    #[inline(always)]
+    unsafe fn absl_hash_value(h: Self, code_pointer: WasmCodePointer) -> Self { absl_hash_value(h, code_pointer) }
+}
+
+pub const INVALID_WASM_SIGNATURE_HASH: usize = !0;
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallJumpMode {
+    Call,
+    TailCall,
+}
+
+pub const PREALLOCATED_NUMBER_STRING_TABLE_SIZE: u32 = 100;
+
+impl PrimitiveType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn primitive_type(number: i32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PrimitiveType {
+    Boolean,
+    Number,
+    String,
+    Symbol,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SilenceNanMode {
+    SilenceUndefined,
+    PreserveUndefined,
 }
 
 #[inline]
-pub unsafe fn op_shl_SilenceNanMode(os: *mut ostream, mode: SilenceNanMode) -> *mut ostream {
+pub unsafe fn print_silence_nan_mode(os: *mut basic_ostream, mode: SilenceNanMode) -> *mut basic_ostream {
     match mode {
-        silence_nan_mode::kSilenceUndefined => return op_shl_char_traits_i8_i8_ptr(os, c"SilenceUndefined".as_ptr()),
-        silence_nan_mode::kPreserveUndefined => return op_shl_char_traits_i8_i8_ptr(os, c"PreserveUndefined".as_ptr()),
-        _ => {}
+        SilenceNanMode::SilenceUndefined => print_str(os, c"SilenceUndefined".as_ptr()),
+        SilenceNanMode::PreserveUndefined => print_str(os, c"PreserveUndefined".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+impl PrintOpcode<SilenceNanMode> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, mode: SilenceNanMode) -> Self { print_silence_nan_mode(os, mode) }
 }
 
 /// Tag dispatching support for atomic loads and stores.
@@ -2499,18 +3144,30 @@ pub struct RelaxedStoreTag {
     pub _empty: u8,
 }
 
-pub const kAcquireLoad: AcquireLoadTag = AcquireLoadTag { _empty: 0 };
+pub const ACQUIRE_LOAD: AcquireLoadTag = AcquireLoadTag { _empty: 0 };
 
-pub const kRelaxedLoad: RelaxedLoadTag = RelaxedLoadTag { _empty: 0 };
+pub const RELAXED_LOAD: RelaxedLoadTag = RelaxedLoadTag { _empty: 0 };
 
-pub const kReleaseStore: ReleaseStoreTag = ReleaseStoreTag { _empty: 0 };
+pub const RELEASE_STORE: ReleaseStoreTag = ReleaseStoreTag { _empty: 0 };
 
-pub const kRelaxedStore: RelaxedStoreTag = RelaxedStoreTag { _empty: 0 };
+pub const RELAXED_STORE: RelaxedStoreTag = RelaxedStoreTag { _empty: 0 };
 
-pub const kAdd_StringConstant_Internalize_CacheSlotOffset: i32 = 1;
+pub const ADD_STRING_CONSTANT_INTERNALIZE_CACHE_SLOT_OFFSET: i32 = 1;
 
-pub type AddStringConstantAndInternalizeVariant = u8;
-pub mod add_string_constant_and_internalize_variant {
-    pub const kLhsIsStringConstant: u8 = 0;
-    pub const kRhsIsStringConstant: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AddStringConstantAndInternalizeVariant {
+    LhsIsStringConstant = 0,
+    RhsIsStringConstant = 1,
+}
+
+impl AddStringConstantAndInternalizeVariant {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn add_string_constant_and_internalize_variant(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }

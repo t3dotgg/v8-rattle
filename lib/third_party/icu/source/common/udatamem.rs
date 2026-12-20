@@ -9,7 +9,7 @@
 //
 // From third_party/icu/source/common/udatamem.h
 
-use crate::lib::third_party::icu::source::common::ucmndata::{DataHeader, commonDataFuncs};
+use crate::lib::third_party::icu::source::common::ucmndata::{CommonDataFuncs, DataHeader};
 
 // ----------------------------------------------------------------------------------
 //
@@ -25,20 +25,20 @@ use crate::lib::third_party::icu::source::common::ucmndata::{DataHeader, commonD
 #[derive(Clone, Copy)]
 pub struct UDataMemory {
     /// Function Pointers for accessing TOC
-    pub vFuncs: *const commonDataFuncs,
+    pub v_funcs: *const CommonDataFuncs,
     /// Header of the memory being described by this    */
     ///  UDataMemory object.
-    pub pHeader: *const DataHeader,
+    pub p_header: *const DataHeader,
     /// For common memory, table of contents for        */
     ///  the pieces within.
     pub toc: *const rt::c_void,
     /// True if this UDataMemory Object is on the
-    pub heapAllocated: i8,
+    pub heap_allocated: i8,
     // heap and thus needs to be deleted when closed.
     /// For mapped or allocated memory, the start addr. */
     /// Only non-null if a close operation should unmap */
     /// the associated data.
-    pub mapAddr: *mut rt::c_void,
+    pub map_addr: *mut rt::c_void,
     /// Handle, or other data, OS dependent.            */
     /// Only non-null if a close operation should unmap */
     /// the associated data, and additional info       */

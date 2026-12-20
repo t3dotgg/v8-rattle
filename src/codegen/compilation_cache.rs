@@ -5,715 +5,39 @@
 //
 // From src/codegen/compilation-cache.cc, src/codegen/compilation-cache.h
 
-use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::globals::{LanguageMode, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, language_mode};
+use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, LanguageMode, MinimumCapacity};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_handle_T_Isolate_ptr_72_3c72b};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, kNullMaybeHandle};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::logging::log::V8FileLogger;
-use crate::src::objects::casting::{
-    TryCast_NativeContext_b6a4, internal_Cast_T_SourceLocation_520_cef79,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::{cast, try_cast_direct_handle};
 use crate::src::objects::compilation_cache_table::{
     CompilationCacheScriptLookupResult, CompilationCacheShape, CompilationCacheTable, InfoCellPair,
 };
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::hash_table::{HashTable, HashTableBase, HashTableKey};
-use crate::src::objects::heap_object::{IsNativeContext_Tagged_HeapObject, IsRegExpDataWrapper};
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::hash_table::{BaseShape, HashTable, HashTableBase, HashTableKey};
+use crate::src::objects::heap_object::{is_native_context_heap_object, is_regexp_data_wrapper};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_regexp::{RegExpData, RegExpDataWrapper};
-use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER};
-use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined;
+use crate::src::objects::js_regexp::{JSRegExpFlag, RegExpData, RegExpDataWrapper};
+use crate::src::objects::objects::{CastTraitsNativeContext, Object, WriteBarrierMode};
+use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::slots::{FullObjectSlot, MemsetPointer};
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::slots::{FullObjectSlot, memset_pointer};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
+use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-
-/// Initial size of each compilation cache table allocated.
-pub const kInitialCacheSize: i32 = 64;
-
-impl CompilationCache {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate_ = isolate;
-        (*this).script_ = CompilationCacheScript::new(isolate);
-        (*this).eval_global_ = CompilationCacheEval::new(isolate);
-        (*this).eval_contextual_ = CompilationCacheEval::new(isolate);
-        (*this).reg_exp_ = CompilationCacheRegExp::new(isolate);
-        (*this).enabled_script_and_eval_ = true;
-    }
-}
-
-impl CompilationCacheEvalOrScript {
-    /// Allocates the table if it didn't yet exist.
-    pub unsafe fn GetTable(this: *mut Self) -> Handle<CompilationCacheTable> {
-        if IsUndefined((*this).table_) {
-            return HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(Self::isolate(this), kInitialCacheSize as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        }
-        internal_handle_T_Isolate_ptr_72_3c72b::<CompilationCacheTable>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
-                (*this).table_,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            Self::isolate(this),
-        )
-    }
-}
-
-impl CompilationCacheRegExp {
-    /// Gets the compilation cache tables for a specific generation. Allocates the
-    /// table if it does not yet exist.
-    pub unsafe fn GetTable(this: *mut Self, generation: i32) -> DirectHandle<CompilationCacheTable> {
-        let result: DirectHandle<CompilationCacheTable>;
-        if IsUndefined(*(&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize)) {
-            result = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(Self::isolate(this), kInitialCacheSize as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
-            Tagged_Object::op_assign(
-                (&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize),
-                result.internal_op_deref_const_6bcd5().base.base,
-            );
-        } else {
-            let table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
-                *(&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize),
-                SourceLocation::CurrentIfDebug(),
-            );
-            result =
-                DirectHandle::<CompilationCacheTable>::internal_new_T_Isolate_ptr_439a9(table, Self::isolate(this));
-        }
-        result
-    }
-
-    /// Ages the sub-cache by evicting the oldest generation and creating a new
-    /// young generation.
-    pub unsafe fn Age(this: *mut Self) {
-        const { assert!(Self::kGenerations > 1) };
-        // Age the generations implicitly killing off the oldest.
-        let mut i = Self::kGenerations - 1;
-        while i > 0 {
-            *(&raw mut (*this).tables_ as *mut Tagged_Object).offset(i as isize) =
-                *(&raw mut (*this).tables_ as *mut Tagged_Object).offset((i - 1) as isize);
-            i -= 1;
-        }
-        // Set the first generation as unborn.
-        Tagged_Object::op_assign(
-            &raw mut (*this).tables_[0],
-            ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).undefined_value().base.base.base,
-        );
-    }
-}
-
-impl CompilationCacheScript {
-    pub unsafe fn Age(this: *mut Self) {
-        if IsUndefined((*this).base.table_) {
-            return;
-        }
-        let table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
-            (*this).base.table_,
-            SourceLocation::CurrentIfDebug(),
-        );
-        let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let entry = InternalIndex::op_deref(&raw mut begin_1);
-                let mut key = Tagged_Object::new();
-                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_ToKey_InternalIndex_Tagged_Object_ptr_e859f::<*mut HashTableKey, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(table.op_arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>, entry, &raw mut key) {
-                    break 'next;
-                }
-                let value = CompilationCacheTable::PrimaryValueAt(table.op_arrow(), entry);
-                if !IsUndefined(value) {
-                    let info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
-                        value,
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    // Clear entries after Bytecode was flushed from SFI.
-                    if !SharedFunctionInfo::HasBytecodeArray(info.op_arrow()) {
-                        CompilationCacheTable::SetPrimaryValueAt(
-                            table.op_arrow(),
-                            entry,
-                            Tagged_Object::new_TaggedImpl_1_usize(
-                                ReadOnlyRoots::new_Isolate_ptr(CompilationCacheEvalOrScript::isolate(
-                                    this as *const CompilationCacheEvalOrScript,
-                                ))
-                                .undefined_value()
-                                .base
-                                .base
-                                .base,
-                            ),
-                            SKIP_WRITE_BARRIER,
-                        );
-                    }
-                }
-            }
-            InternalIndex::op_inc(&raw mut begin_1);
-        }
-    }
-}
-
-impl CompilationCacheEval {
-    pub unsafe fn Age(this: *mut Self) {
-        if IsUndefined((*this).base.table_) {
-            return;
-        }
-        let table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
-            (*this).base.table_,
-            SourceLocation::CurrentIfDebug(),
-        );
-        let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let entry = InternalIndex::op_deref(&raw mut begin_1);
-                let mut key = Tagged_Object::new();
-                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_ToKey_InternalIndex_Tagged_Object_ptr_e859f::<*mut HashTableKey, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(table.op_arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>, entry, &raw mut key) {
-                    break 'next;
-                }
-                // The ageing mechanism for eval caches.
-                let info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
-                    CompilationCacheTable::PrimaryValueAt(table.op_arrow(), entry),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                // Clear entries after Bytecode was flushed from SFI.
-                if !SharedFunctionInfo::HasBytecodeArray(info.op_arrow()) {
-                    CompilationCacheTable::RemoveEntry(table.op_arrow(), entry);
-                }
-            }
-            InternalIndex::op_inc(&raw mut begin_1);
-        }
-    }
-}
-
-impl CompilationCacheEvalOrScript {
-    /// GC support.
-    pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
-            v,
-            root::kCompilationCache,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                &raw mut (*this).table_ as *mut TaggedImpl<1, usize>,
-            )),
-        );
-    }
-}
-
-impl CompilationCacheRegExp {
-    /// GC support.
-    pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-            v,
-            root::kCompilationCache,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                &raw mut (*this).tables_[0] as *mut TaggedImpl<1, usize>,
-            )),
-            rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                (&raw mut (*this).tables_ as *mut Tagged_Object).offset(Self::kGenerations as isize)
-                    as *mut TaggedImpl<1, usize>,
-            )),
-        );
-    }
-}
-
-impl CompilationCacheEvalOrScript {
-    /// Clears this sub-cache evicting all its content.
-    pub unsafe fn Clear(this: *mut Self) {
-        Tagged_Object::op_assign(
-            &raw mut (*this).table_,
-            ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).undefined_value().base.base.base,
-        );
-    }
-}
-
-impl CompilationCacheRegExp {
-    /// Clears this sub-cache evicting all its content.
-    pub unsafe fn Clear(this: *mut Self) {
-        MemsetPointer(
-            FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut (*this).tables_ as *mut TaggedImpl<1, usize>),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).undefined_value().base.base.base,
-            ),
-            Self::kGenerations as usize,
-        );
-    }
-}
-
-impl CompilationCacheEvalOrScript {
-    /// Removes given shared function info from sub-cache.
-    pub unsafe fn Remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
-        if IsUndefined((*this).table_) {
-            return;
-        }
-        CompilationCacheTable::Remove(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
-                (*this).table_,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_info.internal_op_deref_const_6bcd5().base.base),
-        );
-    }
-}
-
-impl CompilationCacheScript {
-    pub unsafe fn Lookup(
-        this: *mut Self,
-        source: Handle<String_>,
-        script_details: *const ScriptDetails,
-    ) -> CompilationCacheScriptLookupResult {
-        let table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
-            CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript),
-        );
-        let result = CompilationCacheTable::LookupScript(
-            table,
-            source,
-            script_details,
-            CompilationCacheEvalOrScript::isolate(this as *const CompilationCacheEvalOrScript),
-        );
-        let mut script = DirectHandle::<Script>::new();
-        if CompilationCacheScriptLookupResult::script(&raw const result)
-            .internal_ToHandle_T_const_35_257d1(&raw mut script)
-        {
-            let mut sfi = DirectHandle::<SharedFunctionInfo>::new();
-            if CompilationCacheScriptLookupResult::toplevel_sfi(&raw const result)
-                .internal_ToHandle_T_const_35_257d1(&raw mut sfi)
-            {
-                StatsCounter::Increment(
-                    Counters::compilation_cache_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
-                        this as *const CompilationCacheEvalOrScript,
-                    ))),
-                    1,
-                );
-                if (*v8_flags.p()).log.to_bool() {
-                    V8FileLogger::CompilationCacheEvent(
-                        Isolate::v8_file_logger(CompilationCacheEvalOrScript::isolate(
-                            this as *const CompilationCacheEvalOrScript,
-                        )),
-                        c"hit".as_ptr(),
-                        c"script".as_ptr(),
-                        sfi.internal_op_deref_const_6bcd5(),
-                    );
-                }
-            } else {
-                StatsCounter::Increment(
-                    Counters::compilation_cache_partial_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
-                        this as *const CompilationCacheEvalOrScript,
-                    ))),
-                    1,
-                );
-            }
-        } else {
-            StatsCounter::Increment(
-                Counters::compilation_cache_misses(Isolate::counters(CompilationCacheEvalOrScript::isolate(
-                    this as *const CompilationCacheEvalOrScript,
-                ))),
-                1,
-            );
-        }
-        result
-    }
-
-    pub unsafe fn Put(this: *mut Self, source: Handle<String_>, function_info: DirectHandle<SharedFunctionInfo>) {
-        let table = CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript);
-        Tagged_Object::op_assign(
-            &raw mut (*this).base.table_,
-            CompilationCacheTable::PutScript(
-                table,
-                source,
-                MaybeHandle::<FixedArray>::new_NullMaybeHandleType(kNullMaybeHandle),
-                function_info,
-                CompilationCacheEvalOrScript::isolate(this as *const CompilationCacheEvalOrScript),
-            )
-            .internal_op_deref_const_6bcd5()
-            .base
-            .base,
-        );
-    }
-}
-
-impl CompilationCacheEval {
-    pub unsafe fn UpdateEval(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        js_function: DirectHandle<JSFunction>,
-        language_mode: LanguageMode,
-        position: i32,
-    ) {
-        let table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
-            CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript),
-        );
-        CompilationCacheTable::UpdateEval(table, source, outer_info, js_function, language_mode, position);
-    }
-
-    pub unsafe fn Lookup(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        native_context: DirectHandle<NativeContext>,
-        language_mode: LanguageMode,
-        position: i32,
-    ) -> InfoCellPair {
-        let table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
-            CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript),
-        );
-        let result =
-            CompilationCacheTable::LookupEval(table, source, outer_info, native_context, language_mode, position);
-        if InfoCellPair::has_shared(&raw const result) {
-            StatsCounter::Increment(
-                Counters::compilation_cache_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
-                    this as *const CompilationCacheEvalOrScript,
-                ))),
-                1,
-            );
-        } else {
-            StatsCounter::Increment(
-                Counters::compilation_cache_misses(Isolate::counters(CompilationCacheEvalOrScript::isolate(
-                    this as *const CompilationCacheEvalOrScript,
-                ))),
-                1,
-            );
-        }
-        result
-    }
-
-    pub unsafe fn Put(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        js_function: DirectHandle<JSFunction>,
-        position: i32,
-    ) {
-        let table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
-            CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript),
-        );
-        Tagged_Object::op_assign(
-            &raw mut (*this).base.table_,
-            CompilationCacheTable::PutEval(table, source, outer_info, js_function, position)
-                .internal_op_deref_const_6bcd5()
-                .base
-                .base,
-        );
-    }
-}
-
-impl CompilationCacheRegExp {
-    pub unsafe fn Lookup(
-        this: *mut Self,
-        original_source: DirectHandle<String_>,
-        flags: Flags<u32>,
-    ) -> MaybeDirectHandle<RegExpData> {
-        let mut scope = HandleScope::new(Self::isolate(this));
-        let _scope = rt::guard(&raw mut scope);
-        // Make sure not to leak the table into the surrounding handle
-        // scope. Otherwise, we risk keeping old tables around even after
-        // having cleared the cache.
-        let mut result = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
-        );
-        let mut generation: i32 = 0;
-        while generation < Self::kGenerations {
-            let table = Self::GetTable(this, generation);
-            result = CompilationCacheTable::LookupRegExp(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                original_source,
-                flags,
-            );
-            if IsRegExpDataWrapper(result.internal_op_deref_const_1a7e3()) {
-                break;
-            }
-            generation += 1;
-        }
-        if IsRegExpDataWrapper(result.internal_op_deref_const_1a7e3()) {
-            let data = Handle::<RegExpData>::internal_new_T_Isolate_ptr_8d6f3(
-                RegExpDataWrapper::data(
-                    internal_Cast_T_SourceLocation_520_cef79::<Object, RegExpDataWrapper>(
-                        result,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
-                    IsolateForSandbox::new_Isolate(Self::isolate(this)),
-                ),
-                Self::isolate(this),
-            );
-            if generation != 0 {
-                Self::Put(this, original_source, flags, DirectHandle::<RegExpData>::internal_new_T_674_f08ef(data));
-            }
-            StatsCounter::Increment(Counters::compilation_cache_hits(Isolate::counters(Self::isolate(this))), 1);
-            MaybeDirectHandle::<RegExpData>::new_T_263::<RegExpData>(
-                HandleScope::internal_CloseAndEscape_T_254_d0f9d::<RegExpData>(&raw mut scope, data),
-            )
-        } else {
-            StatsCounter::Increment(Counters::compilation_cache_misses(Isolate::counters(Self::isolate(this))), 1);
-            MaybeDirectHandle::<RegExpData>::new()
-        }
-    }
-
-    pub unsafe fn Put(
-        this: *mut Self,
-        original_source: DirectHandle<String_>,
-        flags: Flags<u32>,
-        data: DirectHandle<RegExpData>,
-    ) {
-        let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        let table = Self::GetTable(this, 0);
-        Tagged_Object::op_assign(
-            &raw mut (*this).tables_[0],
-            CompilationCacheTable::PutRegExp(Self::isolate(this), table, original_source, flags, data)
-                .internal_op_deref_const_6bcd5()
-                .base
-                .base,
-        );
-    }
-}
-
-impl CompilationCache {
-    /// Remove given shared function info from all caches.
-    pub unsafe fn Remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
-        if !Self::IsEnabledScriptAndEval(this) {
-            return;
-        }
-        CompilationCacheEvalOrScript::Remove(&raw mut (*this).eval_global_.base, function_info);
-        CompilationCacheEvalOrScript::Remove(&raw mut (*this).eval_contextual_.base, function_info);
-        CompilationCacheEvalOrScript::Remove(&raw mut (*this).script_.base, function_info);
-    }
-
-    /// Finds the Script and root SharedFunctionInfo for a script source string.
-    /// Returns empty handles if the cache doesn't contain a script for the given
-    /// source string with the right origin.
-    pub unsafe fn LookupScript(
-        this: *mut Self,
-        source: Handle<String_>,
-        script_details: *const ScriptDetails,
-        language_mode: LanguageMode,
-    ) -> CompilationCacheScriptLookupResult {
-        if !Self::IsEnabledScript(this, language_mode) {
-            return CompilationCacheScriptLookupResult::new();
-        }
-        CompilationCacheScript::Lookup(&raw mut (*this).script_, source, script_details)
-    }
-
-    pub unsafe fn UpdateEval(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        js_function: DirectHandle<JSFunction>,
-        language_mode: LanguageMode,
-        position: i32,
-    ) {
-        if IsNativeContext_Tagged_HeapObject(
-            JSFunction::context(js_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            CompilationCacheEval::UpdateEval(
-                &raw mut (*this).eval_global_,
-                source,
-                outer_info,
-                js_function,
-                language_mode,
-                position,
-            );
-        } else {
-            CompilationCacheEval::UpdateEval(
-                &raw mut (*this).eval_contextual_,
-                source,
-                outer_info,
-                js_function,
-                language_mode,
-                position,
-            );
-        }
-    }
-
-    /// Finds the shared function info for a source string for eval in a
-    /// given context.  Returns an empty handle if the cache doesn't
-    /// contain a script for the given source string.
-    pub unsafe fn LookupEval(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        context: DirectHandle<Context>,
-        language_mode: LanguageMode,
-        position: i32,
-    ) -> InfoCellPair {
-        let mut result = InfoCellPair::new();
-        if !Self::IsEnabledScriptAndEval(this) {
-            return result;
-        }
-        let mut maybe_native_context = DirectHandle::<NativeContext>::new();
-        let cache_type: *const i8;
-        if TryCast_NativeContext_b6a4(context, &raw mut maybe_native_context) {
-            result = CompilationCacheEval::Lookup(
-                &raw mut (*this).eval_global_,
-                source,
-                outer_info,
-                maybe_native_context,
-                language_mode,
-                position,
-            );
-            cache_type = c"eval-global".as_ptr();
-        } else {
-            let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-                Context::native_context(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                Self::isolate(this),
-            );
-            result = CompilationCacheEval::Lookup(
-                &raw mut (*this).eval_contextual_,
-                source,
-                outer_info,
-                native_context,
-                language_mode,
-                position,
-            );
-            cache_type = c"eval-contextual".as_ptr();
-        }
-        if InfoCellPair::has_shared(&raw const result) {
-            if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::CompilationCacheEvent(
-                    Isolate::v8_file_logger(Self::isolate(this)),
-                    c"hit".as_ptr(),
-                    cache_type,
-                    InfoCellPair::shared(&raw const result),
-                );
-            }
-        }
-        result
-    }
-
-    /// Returns the regexp data associated with the given regexp if it
-    /// is in cache, otherwise an empty handle.
-    pub unsafe fn LookupRegExp(
-        this: *mut Self,
-        original_source: DirectHandle<String_>,
-        flags: Flags<u32>,
-    ) -> MaybeDirectHandle<RegExpData> {
-        CompilationCacheRegExp::Lookup(&raw mut (*this).reg_exp_, original_source, flags)
-    }
-
-    /// Associate the (source, kind) pair to the shared function
-    /// info. This may overwrite an existing mapping.
-    pub unsafe fn PutScript(
-        this: *mut Self,
-        source: Handle<String_>,
-        language_mode: LanguageMode,
-        function_info: DirectHandle<SharedFunctionInfo>,
-    ) {
-        if !Self::IsEnabledScript(this, language_mode) {
-            return;
-        }
-        if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::CompilationCacheEvent(
-                Isolate::v8_file_logger(Self::isolate(this)),
-                c"put".as_ptr(),
-                c"script".as_ptr(),
-                function_info.internal_op_deref_const_6bcd5(),
-            );
-        }
-        CompilationCacheScript::Put(&raw mut (*this).script_, source, function_info);
-    }
-
-    /// Associate the (source, context->closure()->shared(), kind) triple
-    /// with the shared function info. This may overwrite an existing mapping.
-    pub unsafe fn PutEval(
-        this: *mut Self,
-        source: DirectHandle<String_>,
-        outer_info: DirectHandle<SharedFunctionInfo>,
-        js_function: DirectHandle<JSFunction>,
-        position: i32,
-    ) {
-        if !Self::IsEnabledScriptAndEval(this) {
-            return;
-        }
-        let cache_type: *const i8 = if IsNativeContext_Tagged_HeapObject(
-            JSFunction::context(js_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            CompilationCacheEval::Put(&raw mut (*this).eval_global_, source, outer_info, js_function, position);
-            c"eval-global".as_ptr()
-        } else {
-            CompilationCacheEval::Put(&raw mut (*this).eval_contextual_, source, outer_info, js_function, position);
-            c"eval-contextual".as_ptr()
-        };
-        if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::CompilationCacheEvent(
-                Isolate::v8_file_logger(Self::isolate(this)),
-                c"put".as_ptr(),
-                cache_type,
-                JSFunction::shared(js_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            );
-        }
-    }
-
-    /// Associate the (source, flags) pair to the given regexp data.
-    /// This may overwrite an existing mapping.
-    pub unsafe fn PutRegExp(
-        this: *mut Self,
-        original_source: DirectHandle<String_>,
-        flags: Flags<u32>,
-        data: DirectHandle<RegExpData>,
-    ) {
-        CompilationCacheRegExp::Put(&raw mut (*this).reg_exp_, original_source, flags, data);
-    }
-
-    /// Clear the cache - also used to initialize the cache at startup.
-    pub unsafe fn Clear(this: *mut Self) {
-        CompilationCacheEvalOrScript::Clear(&raw mut (*this).script_.base);
-        CompilationCacheEvalOrScript::Clear(&raw mut (*this).eval_global_.base);
-        CompilationCacheEvalOrScript::Clear(&raw mut (*this).eval_contextual_.base);
-        CompilationCacheRegExp::Clear(&raw mut (*this).reg_exp_);
-    }
-
-    /// GC support.
-    pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
-        CompilationCacheEvalOrScript::Iterate(&raw mut (*this).script_.base, v);
-        CompilationCacheEvalOrScript::Iterate(&raw mut (*this).eval_global_.base, v);
-        CompilationCacheEvalOrScript::Iterate(&raw mut (*this).eval_contextual_.base, v);
-        CompilationCacheRegExp::Iterate(&raw mut (*this).reg_exp_, v);
-    }
-
-    /// Notify the cache that a mark-sweep garbage collection is about to
-    /// take place. This is used to retire entries from the cache to
-    /// avoid keeping them alive too long without using them.
-    pub unsafe fn MarkCompactPrologue(this: *mut Self) {
-        // Drop SFI entries with flushed bytecode.
-        CompilationCacheScript::Age(&raw mut (*this).script_);
-        CompilationCacheEval::Age(&raw mut (*this).eval_global_);
-        CompilationCacheEval::Age(&raw mut (*this).eval_contextual_);
-        // Drop entries in oldest generation.
-        CompilationCacheRegExp::Age(&raw mut (*this).reg_exp_);
-    }
-
-    /// Enable/disable compilation cache. Used by debugger to disable compilation
-    /// cache during debugging so that eval and new scripts are always compiled.
-    /// TODO(bmeurer, chromium:992277): The RegExp cache cannot be enabled and/or
-    /// disabled, since it doesn't affect debugging. However ideally the other
-    /// caches should also be always on, even in the presence of the debugger,
-    /// but at this point there are too many unclear invariants, and so I decided
-    /// to just fix the pressing performance problem for RegExp individually first.
-    pub unsafe fn EnableScriptAndEval(this: *mut Self) { (*this).enabled_script_and_eval_ = true; }
-
-    pub unsafe fn DisableScriptAndEval(this: *mut Self) {
-        (*this).enabled_script_and_eval_ = false;
-        Self::Clear(this);
-    }
-}
 
 /// The compilation cache consists of several sub-caches: one each for evals and
 /// scripts, which use this class as a base class, and a separate generational
@@ -723,16 +47,16 @@ impl CompilationCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheEvalOrScript {
-    pub isolate_: *mut Isolate,
-    pub table_: Tagged_Object,
+    pub isolate: *mut Isolate,
+    pub table: TaggedObject,
 }
 
 impl CompilationCacheEvalOrScript {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate_: isolate, table_: Tagged_Object::new() } }
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, table: TaggedObject::new() } }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 }
 
 /// Sub-cache for scripts.
@@ -774,31 +98,31 @@ impl CompilationCacheEval {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheRegExp {
-    pub isolate_: *mut Isolate,
+    pub isolate: *mut Isolate,
     /// One for each generation.
-    pub tables_: [Tagged_Object; CompilationCacheRegExp::kGenerations as usize],
+    pub tables: [TaggedObject; CompilationCacheRegExp::GENERATIONS as usize],
 }
 
 impl CompilationCacheRegExp {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         Self {
-            isolate_: isolate,
-            tables_: {
-                let mut v_1 = rt::room!([Tagged_Object; 2]);
-                rt::construct_array(&raw mut v_1 as *mut Tagged_Object, rt::len(&raw const v_1), |e_2| {
-                    *e_2 = Tagged_Object::new()
+            isolate,
+            tables: {
+                let mut v = rt::room!([TaggedObject; 2]);
+                rt::construct_array(&raw mut v as *mut TaggedObject, rt::len(&raw const v), |e_2| {
+                    *e_2 = TaggedObject::new()
                 });
-                v_1
+                v
             },
         }
     }
 
     /// The number of generations for the RegExp sub cache.
-    pub const kGenerations: i32 = 2;
+    pub const GENERATIONS: i32 = 2;
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 }
 
 /// The compilation cache keeps shared function infos for compiled
@@ -808,28 +132,690 @@ impl CompilationCacheRegExp {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCache {
-    pub isolate_: *mut Isolate,
-    pub script_: CompilationCacheScript,
-    pub eval_global_: CompilationCacheEval,
-    pub eval_contextual_: CompilationCacheEval,
-    pub reg_exp_: CompilationCacheRegExp,
+    pub isolate: *mut Isolate,
+    pub script: CompilationCacheScript,
+    pub eval_global: CompilationCacheEval,
+    pub eval_contextual: CompilationCacheEval,
+    pub reg_exp: CompilationCacheRegExp,
     /// Current enable state of the compilation cache for scripts and eval.
-    pub enabled_script_and_eval_: bool,
+    pub enabled_script_and_eval: bool,
 }
 
 impl CompilationCache {
     #[inline]
-    pub unsafe fn IsEnabledScriptAndEval(this: *const Self) -> bool {
-        (*v8_flags.p()).compilation_cache.to_bool() && (*this).enabled_script_and_eval_
+    pub unsafe fn is_enabled_script_and_eval(this: *const Self) -> bool {
+        (*V8_FLAGS.p()).compilation_cache.to_bool() && (*this).enabled_script_and_eval
     }
 
     #[inline]
-    pub unsafe fn IsEnabledScript(this: *mut Self, language_mode: LanguageMode) -> bool {
+    pub unsafe fn is_enabled_script(this: *mut Self, language_mode: LanguageMode) -> bool {
         // Tests can change v8_flags.use_strict at runtime. The compilation cache
         // only contains scripts which were compiled with the default language mode.
-        Self::IsEnabledScriptAndEval(this) && language_mode == language_mode::kSloppy
+        Self::is_enabled_script_and_eval(this) && matches!(language_mode, LanguageMode::Sloppy)
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+}
+
+/// Initial size of each compilation cache table allocated.
+pub const INITIAL_CACHE_SIZE: i32 = 64;
+
+impl CompilationCache {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate = isolate;
+        (*this).script = CompilationCacheScript::new(isolate);
+        (*this).eval_global = CompilationCacheEval::new(isolate);
+        (*this).eval_contextual = CompilationCacheEval::new(isolate);
+        (*this).reg_exp = CompilationCacheRegExp::new(isolate);
+        (*this).enabled_script_and_eval = true;
+    }
+}
+
+impl CompilationCacheEvalOrScript {
+    /// Allocates the table if it didn't yet exist.
+    pub unsafe fn get_table(this: *mut Self) -> Handle<CompilationCacheTable> {
+        if is_undefined_object((*this).table) {
+            return HashTable::<CompilationCacheTable, CompilationCacheShape>::make(
+                Self::isolate(this),
+                INITIAL_CACHE_SIZE as u32,
+                AllocationType::Young,
+                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+            );
+        }
+        handle::<Tagged<CompilationCacheTable>, CompilationCacheTable>(
+            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).table),
+            Self::isolate(this),
+        )
+    }
+}
+
+impl CompilationCacheRegExp {
+    /// Gets the compilation cache tables for a specific generation. Allocates the
+    /// table if it does not yet exist.
+    pub unsafe fn get_table(this: *mut Self, generation: i32) -> DirectHandle<CompilationCacheTable> {
+        let result: DirectHandle<CompilationCacheTable>;
+        if is_undefined_object(*(&raw mut (*this).tables as *mut TaggedObject).offset(generation as isize)) {
+            result = DirectHandle::<CompilationCacheTable>::from_handle(HashTable::<
+                CompilationCacheTable,
+                CompilationCacheShape,
+            >::make(
+                Self::isolate(this),
+                INITIAL_CACHE_SIZE as u32,
+                AllocationType::Young,
+                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+            ));
+            TaggedObject::assign(
+                (&raw mut (*this).tables as *mut TaggedObject).offset(generation as isize),
+                result.deref().base.base,
+            );
+        } else {
+            let table = cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>(
+                *(&raw mut (*this).tables as *mut TaggedObject).offset(generation as isize),
+            );
+            result = DirectHandle::<CompilationCacheTable>::with_object(table, Self::isolate(this));
+        }
+        result
+    }
+
+    /// Ages the sub-cache by evicting the oldest generation and creating a new
+    /// young generation.
+    pub unsafe fn age(this: *mut Self) {
+        const { assert!(Self::GENERATIONS > 1) };
+        // Age the generations implicitly killing off the oldest.
+        let mut i = Self::GENERATIONS - 1;
+        while i > 0 {
+            *(&raw mut (*this).tables as *mut TaggedObject).offset(i as isize) =
+                *(&raw mut (*this).tables as *mut TaggedObject).offset((i - 1) as isize);
+            i -= 1;
+        }
+        // Set the first generation as unborn.
+        TaggedObject::assign(
+            &raw mut (*this).tables[0],
+            ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value().base.base.base,
+        );
+    }
+}
+
+impl CompilationCacheScript {
+    pub unsafe fn age(this: *mut Self) {
+        if is_undefined_object((*this).base.table) {
+            return;
+        }
+        let table =
+            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).base.table);
+        let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            'next: {
+                let entry = InternalIndex::deref(&raw mut begin);
+                let mut key = TaggedObject::new();
+                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::to_key::<BaseShape<*mut HashTableKey>>(
+                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>,
+                    entry,
+                    &raw mut key,
+                ) {
+                    break 'next;
+                }
+                let value = CompilationCacheTable::primary_value_at(table.arrow(), entry);
+                if !is_undefined_object(value) {
+                    let info = cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(value);
+                    // Clear entries after Bytecode was flushed from SFI.
+                    if !SharedFunctionInfo::has_bytecode_array(info.arrow()) {
+                        CompilationCacheTable::set_primary_value_at(
+                            table.arrow(),
+                            entry,
+                            TaggedObject::from_tagged_impl(
+                                ReadOnlyRoots::from_isolate(CompilationCacheEvalOrScript::isolate(
+                                    this as *const CompilationCacheEvalOrScript,
+                                ))
+                                .undefined_value()
+                                .base
+                                .base
+                                .base,
+                            ),
+                            WriteBarrierMode::SKIP_WRITE_BARRIER,
+                        );
+                    }
+                }
+            }
+            InternalIndex::inc(&raw mut begin);
+        }
+    }
+}
+
+impl CompilationCacheEval {
+    pub unsafe fn age(this: *mut Self) {
+        if is_undefined_object((*this).base.table) {
+            return;
+        }
+        let table =
+            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).base.table);
+        let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            'next: {
+                let entry = InternalIndex::deref(&raw mut begin);
+                let mut key = TaggedObject::new();
+                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::to_key::<BaseShape<*mut HashTableKey>>(
+                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>,
+                    entry,
+                    &raw mut key,
+                ) {
+                    break 'next;
+                }
+                // The ageing mechanism for eval caches.
+                let info = cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(
+                    CompilationCacheTable::primary_value_at(table.arrow(), entry),
+                );
+                // Clear entries after Bytecode was flushed from SFI.
+                if !SharedFunctionInfo::has_bytecode_array(info.arrow()) {
+                    CompilationCacheTable::remove_entry(table.arrow(), entry);
+                }
+            }
+            InternalIndex::inc(&raw mut begin);
+        }
+    }
+}
+
+impl CompilationCacheEvalOrScript {
+    /// GC support.
+    pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
+        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+            v,
+            Root::CompilationCache as i32,
+            std::ptr::null::<i8>(),
+            rt::same_bytes(FullObjectSlot::with_object(
+                &raw mut (*this).table as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+            )),
+        );
+    }
+}
+
+impl CompilationCacheRegExp {
+    /// GC support.
+    pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
+        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+            v,
+            Root::CompilationCache as i32,
+            std::ptr::null::<i8>(),
+            rt::same_bytes(FullObjectSlot::with_object(
+                &raw mut (*this).tables[0] as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+            )),
+            rt::same_bytes(FullObjectSlot::with_object(
+                (&raw mut (*this).tables as *mut TaggedObject).offset(Self::GENERATIONS as isize)
+                    as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+            )),
+        );
+    }
+}
+
+impl CompilationCacheEvalOrScript {
+    /// Clears this sub-cache evicting all its content.
+    pub unsafe fn clear(this: *mut Self) {
+        TaggedObject::assign(
+            &raw mut (*this).table,
+            ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value().base.base.base,
+        );
+    }
+}
+
+impl CompilationCacheRegExp {
+    /// Clears this sub-cache evicting all its content.
+    pub unsafe fn clear(this: *mut Self) {
+        memset_pointer(
+            FullObjectSlot::with_object(
+                &raw mut (*this).tables as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+            ),
+            TaggedObject::from_tagged_impl(
+                ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value().base.base.base,
+            ),
+            Self::GENERATIONS as usize,
+        );
+    }
+}
+
+impl CompilationCacheEvalOrScript {
+    /// Removes given shared function info from sub-cache.
+    pub unsafe fn remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
+        if is_undefined_object((*this).table) {
+            return;
+        }
+        CompilationCacheTable::remove(
+            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).table).arrow(),
+            TaggedObject::from_tagged_impl(function_info.deref().base.base),
+        );
+    }
+}
+
+impl CompilationCacheScript {
+    pub unsafe fn lookup(
+        this: *mut Self,
+        source: Handle<String>,
+        script_details: *const ScriptDetails,
+    ) -> CompilationCacheScriptLookupResult {
+        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+            this as *mut CompilationCacheEvalOrScript,
+        ));
+        let result = CompilationCacheTable::lookup_script(
+            table,
+            source,
+            script_details,
+            CompilationCacheEvalOrScript::isolate(this as *const CompilationCacheEvalOrScript),
+        );
+        let mut script = DirectHandle::<Script>::new();
+        if CompilationCacheScriptLookupResult::script(&raw const result).to_handle_direct_handle(&raw mut script) {
+            let mut sfi = DirectHandle::<SharedFunctionInfo>::new();
+            if CompilationCacheScriptLookupResult::toplevel_sfi(&raw const result).to_handle_direct_handle(&raw mut sfi)
+            {
+                StatsCounter::increment(
+                    Counters::compilation_cache_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
+                        this as *const CompilationCacheEvalOrScript,
+                    ))),
+                    1,
+                );
+                if (*V8_FLAGS.p()).log.to_bool() {
+                    V8FileLogger::compilation_cache_event(
+                        Isolate::v8_file_logger(CompilationCacheEvalOrScript::isolate(
+                            this as *const CompilationCacheEvalOrScript,
+                        )),
+                        c"hit".as_ptr(),
+                        c"script".as_ptr(),
+                        sfi.deref(),
+                    );
+                }
+            } else {
+                StatsCounter::increment(
+                    Counters::compilation_cache_partial_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
+                        this as *const CompilationCacheEvalOrScript,
+                    ))),
+                    1,
+                );
+            }
+        } else {
+            StatsCounter::increment(
+                Counters::compilation_cache_misses(Isolate::counters(CompilationCacheEvalOrScript::isolate(
+                    this as *const CompilationCacheEvalOrScript,
+                ))),
+                1,
+            );
+        }
+        result
+    }
+
+    pub unsafe fn put(this: *mut Self, source: Handle<String>, function_info: DirectHandle<SharedFunctionInfo>) {
+        let table = CompilationCacheEvalOrScript::get_table(this as *mut CompilationCacheEvalOrScript);
+        TaggedObject::assign(
+            &raw mut (*this).base.table,
+            CompilationCacheTable::put_script(
+                table,
+                source,
+                MaybeHandle::<FixedArray>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                function_info,
+                CompilationCacheEvalOrScript::isolate(this as *const CompilationCacheEvalOrScript),
+            )
+            .deref()
+            .base
+            .base,
+        );
+    }
+}
+
+impl CompilationCacheEval {
+    pub unsafe fn update_eval(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        js_function: DirectHandle<JSFunction>,
+        language_mode: LanguageMode,
+        position: i32,
+    ) {
+        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+            this as *mut CompilationCacheEvalOrScript,
+        ));
+        CompilationCacheTable::update_eval(table, source, outer_info, js_function, language_mode, position);
+    }
+
+    pub unsafe fn lookup(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        native_context: DirectHandle<NativeContext>,
+        language_mode: LanguageMode,
+        position: i32,
+    ) -> InfoCellPair {
+        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+            this as *mut CompilationCacheEvalOrScript,
+        ));
+        let result =
+            CompilationCacheTable::lookup_eval(table, source, outer_info, native_context, language_mode, position);
+        if InfoCellPair::has_shared(&raw const result) {
+            StatsCounter::increment(
+                Counters::compilation_cache_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
+                    this as *const CompilationCacheEvalOrScript,
+                ))),
+                1,
+            );
+        } else {
+            StatsCounter::increment(
+                Counters::compilation_cache_misses(Isolate::counters(CompilationCacheEvalOrScript::isolate(
+                    this as *const CompilationCacheEvalOrScript,
+                ))),
+                1,
+            );
+        }
+        result
+    }
+
+    pub unsafe fn put(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        js_function: DirectHandle<JSFunction>,
+        position: i32,
+    ) {
+        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+            this as *mut CompilationCacheEvalOrScript,
+        ));
+        TaggedObject::assign(
+            &raw mut (*this).base.table,
+            CompilationCacheTable::put_eval(table, source, outer_info, js_function, position).deref().base.base,
+        );
+    }
+}
+
+impl CompilationCacheRegExp {
+    pub unsafe fn lookup(
+        this: *mut Self,
+        original_source: DirectHandle<String>,
+        flags: Flags<JSRegExpFlag, u32>,
+    ) -> MaybeDirectHandle<RegExpData> {
+        rt::scoped!(HandleScope, scope = HandleScope::new(Self::isolate(this)));
+        // Make sure not to leak the table into the surrounding handle
+        // scope. Otherwise, we risk keeping old tables around even after
+        // having cleared the cache.
+        let mut result = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+        ));
+        let mut generation: i32 = 0;
+        while generation < Self::GENERATIONS {
+            let table = Self::get_table(this, generation);
+            result = CompilationCacheTable::lookup_regexp(table.arrow().arrow().arrow(), original_source, flags);
+            if is_regexp_data_wrapper(result.deref_object()) {
+                break;
+            }
+            generation += 1;
+        }
+        if is_regexp_data_wrapper(result.deref_object()) {
+            let data = Handle::<RegExpData>::with_object(
+                RegExpDataWrapper::data(
+                    cast::<DirectHandle<Object>, DirectHandle<RegExpDataWrapper>, RegExpDataWrapper, Object>(result)
+                        .arrow()
+                        .arrow()
+                        .arrow(),
+                    IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
+                ),
+                Self::isolate(this),
+            );
+            if generation != 0 {
+                Self::put(this, original_source, flags, DirectHandle::<RegExpData>::from_handle(data));
+            }
+            StatsCounter::increment(Counters::compilation_cache_hits(Isolate::counters(Self::isolate(this))), 1);
+            MaybeDirectHandle::<RegExpData>::from_handle::<RegExpData>(HandleScope::close_and_escape::<RegExpData>(
+                &raw mut scope,
+                data,
+            ))
+        } else {
+            StatsCounter::increment(Counters::compilation_cache_misses(Isolate::counters(Self::isolate(this))), 1);
+            MaybeDirectHandle::<RegExpData>::new()
+        }
+    }
+
+    pub unsafe fn put(
+        this: *mut Self,
+        original_source: DirectHandle<String>,
+        flags: Flags<JSRegExpFlag, u32>,
+        data: DirectHandle<RegExpData>,
+    ) {
+        let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
+        let table = Self::get_table(this, 0);
+        TaggedObject::assign(
+            &raw mut (*this).tables[0],
+            CompilationCacheTable::put_regexp(Self::isolate(this), table, original_source, flags, data)
+                .deref()
+                .base
+                .base,
+        );
+    }
+}
+
+impl CompilationCache {
+    /// Remove given shared function info from all caches.
+    pub unsafe fn remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
+        if !Self::is_enabled_script_and_eval(this) {
+            return;
+        }
+        CompilationCacheEvalOrScript::remove(&raw mut (*this).eval_global.base, function_info);
+        CompilationCacheEvalOrScript::remove(&raw mut (*this).eval_contextual.base, function_info);
+        CompilationCacheEvalOrScript::remove(&raw mut (*this).script.base, function_info);
+    }
+
+    /// Finds the Script and root SharedFunctionInfo for a script source string.
+    /// Returns empty handles if the cache doesn't contain a script for the given
+    /// source string with the right origin.
+    pub unsafe fn lookup_script(
+        this: *mut Self,
+        source: Handle<String>,
+        script_details: *const ScriptDetails,
+        language_mode: LanguageMode,
+    ) -> CompilationCacheScriptLookupResult {
+        if !Self::is_enabled_script(this, language_mode) {
+            return CompilationCacheScriptLookupResult::new();
+        }
+        CompilationCacheScript::lookup(&raw mut (*this).script, source, script_details)
+    }
+
+    pub unsafe fn update_eval(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        js_function: DirectHandle<JSFunction>,
+        language_mode: LanguageMode,
+        position: i32,
+    ) {
+        if is_native_context_heap_object(JSFunction::context(js_function.arrow().arrow().arrow()).base) {
+            CompilationCacheEval::update_eval(
+                &raw mut (*this).eval_global,
+                source,
+                outer_info,
+                js_function,
+                language_mode,
+                position,
+            );
+        } else {
+            CompilationCacheEval::update_eval(
+                &raw mut (*this).eval_contextual,
+                source,
+                outer_info,
+                js_function,
+                language_mode,
+                position,
+            );
+        }
+    }
+
+    /// Finds the shared function info for a source string for eval in a
+    /// given context.  Returns an empty handle if the cache doesn't
+    /// contain a script for the given source string.
+    pub unsafe fn lookup_eval(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        context: DirectHandle<Context>,
+        language_mode: LanguageMode,
+        position: i32,
+    ) -> InfoCellPair {
+        let mut result = InfoCellPair::new();
+        if !Self::is_enabled_script_and_eval(this) {
+            return result;
+        }
+        let mut maybe_native_context = DirectHandle::<NativeContext>::new();
+        let cache_type: *const i8;
+        if try_cast_direct_handle::<Context, NativeContext, CastTraitsNativeContext>(
+            context,
+            &raw mut maybe_native_context,
+        ) {
+            result = CompilationCacheEval::lookup(
+                &raw mut (*this).eval_global,
+                source,
+                outer_info,
+                maybe_native_context,
+                language_mode,
+                position,
+            );
+            cache_type = c"eval-global".as_ptr();
+        } else {
+            let native_context = DirectHandle::<NativeContext>::with_object(
+                Context::native_context(context.arrow().arrow().arrow()),
+                Self::isolate(this),
+            );
+            result = CompilationCacheEval::lookup(
+                &raw mut (*this).eval_contextual,
+                source,
+                outer_info,
+                native_context,
+                language_mode,
+                position,
+            );
+            cache_type = c"eval-contextual".as_ptr();
+        }
+        if InfoCellPair::has_shared(&raw const result) {
+            if (*V8_FLAGS.p()).log.to_bool() {
+                V8FileLogger::compilation_cache_event(
+                    Isolate::v8_file_logger(Self::isolate(this)),
+                    c"hit".as_ptr(),
+                    cache_type,
+                    InfoCellPair::shared(&raw const result),
+                );
+            }
+        }
+        result
+    }
+
+    /// Returns the regexp data associated with the given regexp if it
+    /// is in cache, otherwise an empty handle.
+    pub unsafe fn lookup_regexp(
+        this: *mut Self,
+        original_source: DirectHandle<String>,
+        flags: Flags<JSRegExpFlag, u32>,
+    ) -> MaybeDirectHandle<RegExpData> {
+        CompilationCacheRegExp::lookup(&raw mut (*this).reg_exp, original_source, flags)
+    }
+
+    /// Associate the (source, kind) pair to the shared function
+    /// info. This may overwrite an existing mapping.
+    pub unsafe fn put_script(
+        this: *mut Self,
+        source: Handle<String>,
+        language_mode: LanguageMode,
+        function_info: DirectHandle<SharedFunctionInfo>,
+    ) {
+        if !Self::is_enabled_script(this, language_mode) {
+            return;
+        }
+        if (*V8_FLAGS.p()).log.to_bool() {
+            V8FileLogger::compilation_cache_event(
+                Isolate::v8_file_logger(Self::isolate(this)),
+                c"put".as_ptr(),
+                c"script".as_ptr(),
+                function_info.deref(),
+            );
+        }
+        CompilationCacheScript::put(&raw mut (*this).script, source, function_info);
+    }
+
+    /// Associate the (source, context->closure()->shared(), kind) triple
+    /// with the shared function info. This may overwrite an existing mapping.
+    pub unsafe fn put_eval(
+        this: *mut Self,
+        source: DirectHandle<String>,
+        outer_info: DirectHandle<SharedFunctionInfo>,
+        js_function: DirectHandle<JSFunction>,
+        position: i32,
+    ) {
+        if !Self::is_enabled_script_and_eval(this) {
+            return;
+        }
+        let cache_type: *const i8 =
+            if is_native_context_heap_object(JSFunction::context(js_function.arrow().arrow().arrow()).base) {
+                CompilationCacheEval::put(&raw mut (*this).eval_global, source, outer_info, js_function, position);
+                c"eval-global".as_ptr()
+            } else {
+                CompilationCacheEval::put(&raw mut (*this).eval_contextual, source, outer_info, js_function, position);
+                c"eval-contextual".as_ptr()
+            };
+        if (*V8_FLAGS.p()).log.to_bool() {
+            V8FileLogger::compilation_cache_event(
+                Isolate::v8_file_logger(Self::isolate(this)),
+                c"put".as_ptr(),
+                cache_type,
+                JSFunction::shared(js_function.arrow().arrow().arrow()),
+            );
+        }
+    }
+
+    /// Associate the (source, flags) pair to the given regexp data.
+    /// This may overwrite an existing mapping.
+    pub unsafe fn put_regexp(
+        this: *mut Self,
+        original_source: DirectHandle<String>,
+        flags: Flags<JSRegExpFlag, u32>,
+        data: DirectHandle<RegExpData>,
+    ) {
+        CompilationCacheRegExp::put(&raw mut (*this).reg_exp, original_source, flags, data);
+    }
+
+    /// Clear the cache - also used to initialize the cache at startup.
+    pub unsafe fn clear(this: *mut Self) {
+        CompilationCacheEvalOrScript::clear(&raw mut (*this).script.base);
+        CompilationCacheEvalOrScript::clear(&raw mut (*this).eval_global.base);
+        CompilationCacheEvalOrScript::clear(&raw mut (*this).eval_contextual.base);
+        CompilationCacheRegExp::clear(&raw mut (*this).reg_exp);
+    }
+
+    /// GC support.
+    pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
+        CompilationCacheEvalOrScript::iterate(&raw mut (*this).script.base, v);
+        CompilationCacheEvalOrScript::iterate(&raw mut (*this).eval_global.base, v);
+        CompilationCacheEvalOrScript::iterate(&raw mut (*this).eval_contextual.base, v);
+        CompilationCacheRegExp::iterate(&raw mut (*this).reg_exp, v);
+    }
+
+    /// Notify the cache that a mark-sweep garbage collection is about to
+    /// take place. This is used to retire entries from the cache to
+    /// avoid keeping them alive too long without using them.
+    pub unsafe fn mark_compact_prologue(this: *mut Self) {
+        // Drop SFI entries with flushed bytecode.
+        CompilationCacheScript::age(&raw mut (*this).script);
+        CompilationCacheEval::age(&raw mut (*this).eval_global);
+        CompilationCacheEval::age(&raw mut (*this).eval_contextual);
+        // Drop entries in oldest generation.
+        CompilationCacheRegExp::age(&raw mut (*this).reg_exp);
+    }
+
+    /// Enable/disable compilation cache. Used by debugger to disable compilation
+    /// cache during debugging so that eval and new scripts are always compiled.
+    /// TODO(bmeurer, chromium:992277): The RegExp cache cannot be enabled and/or
+    /// disabled, since it doesn't affect debugging. However ideally the other
+    /// caches should also be always on, even in the presence of the debugger,
+    /// but at this point there are too many unclear invariants, and so I decided
+    /// to just fix the pressing performance problem for RegExp individually first.
+    pub unsafe fn enable_script_and_eval(this: *mut Self) { (*this).enabled_script_and_eval = true; }
+
+    pub unsafe fn disable_script_and_eval(this: *mut Self) {
+        (*this).enabled_script_and_eval = false;
+        Self::clear(this);
+    }
 }

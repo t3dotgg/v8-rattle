@@ -5,16 +5,21 @@
 // From test/common/wasm/test-signatures.h
 
 use crate::src::codegen::signature::{
-    FixedSizeSignature_ValueType_0_1, FixedSizeSignature_ValueType_0_2, FixedSizeSignature_ValueType_1,
-    FixedSizeSignature_ValueType_1_1, FixedSizeSignature_ValueType_1_2, FixedSizeSignature_ValueType_1_3,
-    FixedSizeSignature_ValueType_2, FixedSizeSignature_ValueType_3, Signature, SignatureBuilder_FunctionSig_ValueType,
-    internal_FixedSizeSignature_bf14f,
+    FixedSizeSignature0, FixedSizeSignature0ValueType1, FixedSizeSignature3ValueType, Signature,
+    SignatureBuilderFunctionSig,
 };
 use crate::src::wasm::value_type::{
-    IndependentValueType, ValueType, kWasmExternRef, kWasmF32, kWasmF64, kWasmFuncRef, kWasmI32, kWasmI64, kWasmS128,
-    kWasmVoid,
+    IndependentHeapType, IndependentValueType, ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF, WASM_I32,
+    WASM_I64, WASM_S128, WASM_VOID,
 };
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "tests")]
+use crate::src::codegen::signature::{
+    FixedSizeSignature1ValueType0, FixedSizeSignature1ValueType1, FixedSizeSignature2ValueType0,
+    FixedSizeSignature2ValueType1, Params, Params_2,
+};
+#[cfg(feature = "unittests")]
+use crate::src::codegen::signature::{FixedSizeSignature0ValueType2, FixedSizeSignature0ValueType3};
 
 /// A helper class with many useful signatures in order to simplify tests.
 #[repr(C)]
@@ -26,679 +31,725 @@ pub struct TestSignatures {
 impl TestSignatures {
     /// Empty signature.
     #[inline]
-    pub unsafe fn v_v() -> *mut Signature<ValueType> { TestSignatures_v_v_kSig.p() as *mut Signature<ValueType> }
+    pub unsafe fn v_v() -> *mut Signature<ValueType> { V_V_SIG.p() as *mut Signature<ValueType> }
 }
 
-pub static TestSignatures_v_v_kSig: rt::Global<internal_FixedSizeSignature_bf14f<ValueType>> = rt::Global::zeroed();
-
-/// Signatures with no return value.
-pub static TestSignatures_v_i_kSig: rt::Global<FixedSizeSignature_ValueType_0_1> = rt::Global::zeroed();
-
-pub static TestSignatures_v_i_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_V_SIG: rt::Global<FixedSizeSignature0<ValueType>> = rt::Global::zeroed();
 
 impl TestSignatures {
+    /// Signatures with no return value.
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn v_i() -> *mut Signature<ValueType> {
         // Signatures with no return value.
-        if TestSignatures_v_i_kSig_guard.begin() {
-            Self::MakeSigNoReturn_IndependentValueType(TestSignatures_v_i_kSig.p(), kWasmI32);
-            TestSignatures_v_i_kSig_guard.end();
+        if V_I_SIG_GUARD.begin() {
+            Self::make_sig_no_return::<IndependentValueType>(V_I_SIG.p(), WASM_I32);
+            V_I_SIG_GUARD.end();
         }
-        TestSignatures_v_i_kSig.p() as *mut Signature<ValueType>
+        V_I_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_v_ii_kSig: rt::Global<FixedSizeSignature_ValueType_0_2> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static V_I_SIG: rt::Global<FixedSizeSignature1ValueType0> = rt::Global::zeroed();
 
-pub static TestSignatures_v_ii_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_I_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn v_ii() -> *mut Signature<ValueType> {
-        if TestSignatures_v_ii_kSig_guard.begin() {
-            Self::MakeSigNoReturn_58f1(TestSignatures_v_ii_kSig.p(), kWasmI32, kWasmI32);
-            TestSignatures_v_ii_kSig_guard.end();
+        if V_II_SIG_GUARD.begin() {
+            Self::make_sig_no_return_independent_value_type(V_II_SIG.p(), WASM_I32, WASM_I32);
+            V_II_SIG_GUARD.end();
         }
-        TestSignatures_v_ii_kSig.p() as *mut Signature<ValueType>
+        V_II_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_v_a_kSig: rt::Global<FixedSizeSignature_ValueType_0_1> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static V_II_SIG: rt::Global<FixedSizeSignature2ValueType0> = rt::Global::zeroed();
 
-pub static TestSignatures_v_a_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_II_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn v_a() -> *mut Signature<ValueType> {
-        if TestSignatures_v_a_kSig_guard.begin() {
-            Self::MakeSigNoReturn_IndependentHeapType(TestSignatures_v_a_kSig.p(), kWasmExternRef);
-            TestSignatures_v_a_kSig_guard.end();
+        if V_A_SIG_GUARD.begin() {
+            Self::make_sig_no_return::<IndependentHeapType>(V_A_SIG.p(), WASM_EXTERN_REF);
+            V_A_SIG_GUARD.end();
         }
-        TestSignatures_v_a_kSig.p() as *mut Signature<ValueType>
+        V_A_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_v_c_kSig: rt::Global<FixedSizeSignature_ValueType_0_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static V_A_SIG: rt::Global<FixedSizeSignature1ValueType0> = rt::Global::zeroed();
 
-pub static TestSignatures_v_c_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_A_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn v_c() -> *mut Signature<ValueType> {
-        if TestSignatures_v_c_kSig_guard.begin() {
-            Self::MakeSigNoReturn_IndependentHeapType(TestSignatures_v_c_kSig.p(), kWasmFuncRef);
-            TestSignatures_v_c_kSig_guard.end();
+        if V_C_SIG_GUARD.begin() {
+            Self::make_sig_no_return::<IndependentHeapType>(V_C_SIG.p(), WASM_FUNC_REF);
+            V_C_SIG_GUARD.end();
         }
-        TestSignatures_v_c_kSig.p() as *mut Signature<ValueType>
+        V_C_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_v_d_kSig: rt::Global<FixedSizeSignature_ValueType_0_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static V_C_SIG: rt::Global<FixedSizeSignature1ValueType0> = rt::Global::zeroed();
 
-pub static TestSignatures_v_d_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_C_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn v_d() -> *mut Signature<ValueType> {
-        if TestSignatures_v_d_kSig_guard.begin() {
-            Self::MakeSigNoReturn_IndependentValueType(TestSignatures_v_d_kSig.p(), kWasmF64);
-            TestSignatures_v_d_kSig_guard.end();
+        if V_D_SIG_GUARD.begin() {
+            Self::make_sig_no_return::<IndependentValueType>(V_D_SIG.p(), WASM_F64);
+            V_D_SIG_GUARD.end();
         }
-        TestSignatures_v_d_kSig.p() as *mut Signature<ValueType>
+        V_D_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-/// Returning one i32 value.
-pub static TestSignatures_i_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static V_D_SIG: rt::Global<FixedSizeSignature1ValueType0> = rt::Global::zeroed();
 
-pub static TestSignatures_i_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static V_D_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
+    /// Returning one i32 value.
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn i_v() -> *mut Signature<ValueType> {
         // Returning one i32 value.
-        if TestSignatures_i_v_kSig_guard.begin() {
-            Self::MakeSig1Return(TestSignatures_i_v_kSig.p(), kWasmI32.to_ValueType());
-            TestSignatures_i_v_kSig_guard.end();
+        if I_V_SIG_GUARD.begin() {
+            Self::make_sig1_return_2(I_V_SIG.p(), WASM_I32.to_value_type());
+            I_V_SIG_GUARD.end();
         }
-        TestSignatures_i_v_kSig.p() as *mut Signature<ValueType>
+        I_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_i_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+pub static I_V_SIG: rt::Global<FixedSizeSignature0ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_i_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn i_i() -> *mut Signature<ValueType> {
-        if TestSignatures_i_i_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_i_i_kSig.p(), kWasmI32.to_ValueType(), kWasmI32);
-            TestSignatures_i_i_kSig_guard.end();
+        if I_I_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(I_I_SIG.p(), WASM_I32.to_value_type(), WASM_I32);
+            I_I_SIG_GUARD.end();
         }
-        TestSignatures_i_i_kSig.p() as *mut Signature<ValueType>
+        I_I_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_ii_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static I_I_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_ii_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_I_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn i_ii() -> *mut Signature<ValueType> {
-        if TestSignatures_i_ii_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_i_ii_kSig.p(), kWasmI32.to_ValueType(), kWasmI32, kWasmI32);
-            TestSignatures_i_ii_kSig_guard.end();
+        if I_II_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(I_II_SIG.p(), WASM_I32.to_value_type(), WASM_I32, WASM_I32);
+            I_II_SIG_GUARD.end();
         }
-        TestSignatures_i_ii_kSig.p() as *mut Signature<ValueType>
+        I_II_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_iii_kSig: rt::Global<FixedSizeSignature_ValueType_1_3> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static I_II_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_iii_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_II_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[inline]
     pub unsafe fn i_iii() -> *mut Signature<ValueType> {
-        if TestSignatures_i_iii_kSig_guard.begin() {
-            Self::MakeSig1Return_d226(
-                TestSignatures_i_iii_kSig.p(),
-                kWasmI32.to_ValueType(),
-                kWasmI32,
-                kWasmI32,
-                kWasmI32,
+        if I_III_SIG_GUARD.begin() {
+            Self::make_sig1_return_independent_value_type(
+                I_III_SIG.p(),
+                WASM_I32.to_value_type(),
+                WASM_I32,
+                WASM_I32,
+                WASM_I32,
             );
-            TestSignatures_i_iii_kSig_guard.end();
+            I_III_SIG_GUARD.end();
         }
-        TestSignatures_i_iii_kSig.p() as *mut Signature<ValueType>
+        I_III_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_f_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+pub static I_III_SIG: rt::Global<FixedSizeSignature3ValueType> = rt::Global::zeroed();
 
-pub static TestSignatures_i_f_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_III_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_f() -> *mut Signature<ValueType> {
-        if TestSignatures_i_f_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_i_f_kSig.p(), kWasmI32.to_ValueType(), kWasmF32);
-            TestSignatures_i_f_kSig_guard.end();
+        if I_F_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(I_F_SIG.p(), WASM_I32.to_value_type(), WASM_F32);
+            I_F_SIG_GUARD.end();
         }
-        TestSignatures_i_f_kSig.p() as *mut Signature<ValueType>
+        I_F_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_ff_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_F_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_ff_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_F_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_ff() -> *mut Signature<ValueType> {
-        if TestSignatures_i_ff_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_i_ff_kSig.p(), kWasmI32.to_ValueType(), kWasmF32, kWasmF32);
-            TestSignatures_i_ff_kSig_guard.end();
+        if I_FF_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(I_FF_SIG.p(), WASM_I32.to_value_type(), WASM_F32, WASM_F32);
+            I_FF_SIG_GUARD.end();
         }
-        TestSignatures_i_ff_kSig.p() as *mut Signature<ValueType>
+        I_FF_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_d_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_FF_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_d_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_FF_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_d() -> *mut Signature<ValueType> {
-        if TestSignatures_i_d_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_i_d_kSig.p(), kWasmI32.to_ValueType(), kWasmF64);
-            TestSignatures_i_d_kSig_guard.end();
+        if I_D_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(I_D_SIG.p(), WASM_I32.to_value_type(), WASM_F64);
+            I_D_SIG_GUARD.end();
         }
-        TestSignatures_i_d_kSig.p() as *mut Signature<ValueType>
+        I_D_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_dd_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_D_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_dd_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_D_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_dd() -> *mut Signature<ValueType> {
-        if TestSignatures_i_dd_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_i_dd_kSig.p(), kWasmI32.to_ValueType(), kWasmF64, kWasmF64);
-            TestSignatures_i_dd_kSig_guard.end();
+        if I_DD_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(I_DD_SIG.p(), WASM_I32.to_value_type(), WASM_F64, WASM_F64);
+            I_DD_SIG_GUARD.end();
         }
-        TestSignatures_i_dd_kSig.p() as *mut Signature<ValueType>
+        I_DD_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_ll_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_DD_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_ll_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_DD_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_ll() -> *mut Signature<ValueType> {
-        if TestSignatures_i_ll_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_i_ll_kSig.p(), kWasmI32.to_ValueType(), kWasmI64, kWasmI64);
-            TestSignatures_i_ll_kSig_guard.end();
+        if I_LL_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(I_LL_SIG.p(), WASM_I32.to_value_type(), WASM_I64, WASM_I64);
+            I_LL_SIG_GUARD.end();
         }
-        TestSignatures_i_ll_kSig.p() as *mut Signature<ValueType>
+        I_LL_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_a_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_LL_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_a_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_LL_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_a() -> *mut Signature<ValueType> {
-        if TestSignatures_i_a_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_i_a_kSig.p(),
-                kWasmI32.to_ValueType(),
-                kWasmExternRef,
-            );
-            TestSignatures_i_a_kSig_guard.end();
+        if I_A_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(I_A_SIG.p(), WASM_I32.to_value_type(), WASM_EXTERN_REF);
+            I_A_SIG_GUARD.end();
         }
-        TestSignatures_i_a_kSig.p() as *mut Signature<ValueType>
+        I_A_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_c_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_A_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_c_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_A_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_c() -> *mut Signature<ValueType> {
-        if TestSignatures_i_c_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_i_c_kSig.p(),
-                kWasmI32.to_ValueType(),
-                kWasmFuncRef,
-            );
-            TestSignatures_i_c_kSig_guard.end();
+        if I_C_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(I_C_SIG.p(), WASM_I32.to_value_type(), WASM_FUNC_REF);
+            I_C_SIG_GUARD.end();
         }
-        TestSignatures_i_c_kSig.p() as *mut Signature<ValueType>
+        I_C_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_s_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_C_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_s_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_C_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_s() -> *mut Signature<ValueType> {
-        if TestSignatures_i_s_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_i_s_kSig.p(), kWasmI32.to_ValueType(), kWasmS128);
-            TestSignatures_i_s_kSig_guard.end();
+        if I_S_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(I_S_SIG.p(), WASM_I32.to_value_type(), WASM_S128);
+            I_S_SIG_GUARD.end();
         }
-        TestSignatures_i_s_kSig.p() as *mut Signature<ValueType>
+        I_S_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_i_di_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_S_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_i_di_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_S_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn i_di() -> *mut Signature<ValueType> {
-        if TestSignatures_i_di_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_i_di_kSig.p(), kWasmI32.to_ValueType(), kWasmF64, kWasmI32);
-            TestSignatures_i_di_kSig_guard.end();
+        if I_DI_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(I_DI_SIG.p(), WASM_I32.to_value_type(), WASM_F64, WASM_I32);
+            I_DI_SIG_GUARD.end();
         }
-        TestSignatures_i_di_kSig.p() as *mut Signature<ValueType>
+        I_DI_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-/// Returning one i64 value.
-pub static TestSignatures_l_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static I_DI_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_l_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static I_DI_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
+    /// Returning one i64 value.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn l_v() -> *mut Signature<ValueType> {
         // Returning one i64 value.
-        if TestSignatures_l_v_kSig_guard.begin() {
-            Self::MakeSig1Return(TestSignatures_l_v_kSig.p(), kWasmI64.to_ValueType());
-            TestSignatures_l_v_kSig_guard.end();
+        if L_V_SIG_GUARD.begin() {
+            Self::make_sig1_return_2(L_V_SIG.p(), WASM_I64.to_value_type());
+            L_V_SIG_GUARD.end();
         }
-        TestSignatures_l_v_kSig.p() as *mut Signature<ValueType>
+        L_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_l_a_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+pub static L_V_SIG: rt::Global<FixedSizeSignature0ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_l_a_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static L_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn l_a() -> *mut Signature<ValueType> {
-        if TestSignatures_l_a_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_l_a_kSig.p(),
-                kWasmI64.to_ValueType(),
-                kWasmExternRef,
-            );
-            TestSignatures_l_a_kSig_guard.end();
+        if L_A_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(L_A_SIG.p(), WASM_I64.to_value_type(), WASM_EXTERN_REF);
+            L_A_SIG_GUARD.end();
         }
-        TestSignatures_l_a_kSig.p() as *mut Signature<ValueType>
+        L_A_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_l_c_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static L_A_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_l_c_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static L_A_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn l_c() -> *mut Signature<ValueType> {
-        if TestSignatures_l_c_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_l_c_kSig.p(),
-                kWasmI64.to_ValueType(),
-                kWasmFuncRef,
-            );
-            TestSignatures_l_c_kSig_guard.end();
+        if L_C_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(L_C_SIG.p(), WASM_I64.to_value_type(), WASM_FUNC_REF);
+            L_C_SIG_GUARD.end();
         }
-        TestSignatures_l_c_kSig.p() as *mut Signature<ValueType>
+        L_C_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_l_l_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static L_C_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_l_l_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static L_C_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn l_l() -> *mut Signature<ValueType> {
-        if TestSignatures_l_l_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_l_l_kSig.p(), kWasmI64.to_ValueType(), kWasmI64);
-            TestSignatures_l_l_kSig_guard.end();
+        if L_L_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(L_L_SIG.p(), WASM_I64.to_value_type(), WASM_I64);
+            L_L_SIG_GUARD.end();
         }
-        TestSignatures_l_l_kSig.p() as *mut Signature<ValueType>
+        L_L_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_l_ll_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static L_L_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_l_ll_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static L_L_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn l_ll() -> *mut Signature<ValueType> {
-        if TestSignatures_l_ll_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_l_ll_kSig.p(), kWasmI64.to_ValueType(), kWasmI64, kWasmI64);
-            TestSignatures_l_ll_kSig_guard.end();
+        if L_LL_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(L_LL_SIG.p(), WASM_I64.to_value_type(), WASM_I64, WASM_I64);
+            L_LL_SIG_GUARD.end();
         }
-        TestSignatures_l_ll_kSig.p() as *mut Signature<ValueType>
+        L_LL_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-/// Returning one f32 value.
-pub static TestSignatures_f_f_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static L_LL_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_f_f_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static L_LL_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
+    /// Returning one f32 value.
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn f_f() -> *mut Signature<ValueType> {
         // Returning one f32 value.
-        if TestSignatures_f_f_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_f_f_kSig.p(), kWasmF32.to_ValueType(), kWasmF32);
-            TestSignatures_f_f_kSig_guard.end();
+        if F_F_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(F_F_SIG.p(), WASM_F32.to_value_type(), WASM_F32);
+            F_F_SIG_GUARD.end();
         }
-        TestSignatures_f_f_kSig.p() as *mut Signature<ValueType>
+        F_F_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_f_ff_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static F_F_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_f_ff_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static F_F_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn f_ff() -> *mut Signature<ValueType> {
-        if TestSignatures_f_ff_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_f_ff_kSig.p(), kWasmF32.to_ValueType(), kWasmF32, kWasmF32);
-            TestSignatures_f_ff_kSig_guard.end();
+        if F_FF_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(F_FF_SIG.p(), WASM_F32.to_value_type(), WASM_F32, WASM_F32);
+            F_FF_SIG_GUARD.end();
         }
-        TestSignatures_f_ff_kSig.p() as *mut Signature<ValueType>
+        F_FF_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_f_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static F_FF_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_f_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static F_FF_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn f_v() -> *mut Signature<ValueType> {
-        if TestSignatures_f_v_kSig_guard.begin() {
-            Self::MakeSig1Return(TestSignatures_f_v_kSig.p(), kWasmF32.to_ValueType());
-            TestSignatures_f_v_kSig_guard.end();
+        if F_V_SIG_GUARD.begin() {
+            Self::make_sig1_return_2(F_V_SIG.p(), WASM_F32.to_value_type());
+            F_V_SIG_GUARD.end();
         }
-        TestSignatures_f_v_kSig.p() as *mut Signature<ValueType>
+        F_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-/// Returning one f64 value.
-pub static TestSignatures_d_d_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+pub static F_V_SIG: rt::Global<FixedSizeSignature0ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_d_d_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static F_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
+    /// Returning one f64 value.
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn d_d() -> *mut Signature<ValueType> {
         // Returning one f64 value.
-        if TestSignatures_d_d_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_d_d_kSig.p(), kWasmF64.to_ValueType(), kWasmF64);
-            TestSignatures_d_d_kSig_guard.end();
+        if D_D_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(D_D_SIG.p(), WASM_F64.to_value_type(), WASM_F64);
+            D_D_SIG_GUARD.end();
         }
-        TestSignatures_d_d_kSig.p() as *mut Signature<ValueType>
+        D_D_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_d_dd_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static D_D_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_d_dd_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static D_D_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn d_dd() -> *mut Signature<ValueType> {
-        if TestSignatures_d_dd_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_d_dd_kSig.p(), kWasmF64.to_ValueType(), kWasmF64, kWasmF64);
-            TestSignatures_d_dd_kSig_guard.end();
+        if D_DD_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(D_DD_SIG.p(), WASM_F64.to_value_type(), WASM_F64, WASM_F64);
+            D_DD_SIG_GUARD.end();
         }
-        TestSignatures_d_dd_kSig.p() as *mut Signature<ValueType>
+        D_DD_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_d_i_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static D_DD_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_d_i_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static D_DD_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn d_i() -> *mut Signature<ValueType> {
-        if TestSignatures_d_i_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_d_i_kSig.p(), kWasmF64.to_ValueType(), kWasmI32);
-            TestSignatures_d_i_kSig_guard.end();
+        if D_I_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(D_I_SIG.p(), WASM_F64.to_value_type(), WASM_I32);
+            D_I_SIG_GUARD.end();
         }
-        TestSignatures_d_i_kSig.p() as *mut Signature<ValueType>
+        D_I_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_d_ii_kSig: rt::Global<FixedSizeSignature_ValueType_1_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static D_I_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_d_ii_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static D_I_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn d_ii() -> *mut Signature<ValueType> {
-        if TestSignatures_d_ii_kSig_guard.begin() {
-            Self::MakeSig1Return_6893(TestSignatures_d_ii_kSig.p(), kWasmF64.to_ValueType(), kWasmI32, kWasmI32);
-            TestSignatures_d_ii_kSig_guard.end();
+        if D_II_SIG_GUARD.begin() {
+            Self::make_sig1_return_value_type(D_II_SIG.p(), WASM_F64.to_value_type(), WASM_I32, WASM_I32);
+            D_II_SIG_GUARD.end();
         }
-        TestSignatures_d_ii_kSig.p() as *mut Signature<ValueType>
+        D_II_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_d_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static D_II_SIG: rt::Global<FixedSizeSignature2ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_d_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static D_II_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn d_v() -> *mut Signature<ValueType> {
-        if TestSignatures_d_v_kSig_guard.begin() {
-            Self::MakeSig1Return(TestSignatures_d_v_kSig.p(), kWasmF64.to_ValueType());
-            TestSignatures_d_v_kSig_guard.end();
+        if D_V_SIG_GUARD.begin() {
+            Self::make_sig1_return_2(D_V_SIG.p(), WASM_F64.to_value_type());
+            D_V_SIG_GUARD.end();
         }
-        TestSignatures_d_v_kSig.p() as *mut Signature<ValueType>
+        D_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_c_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
+pub static D_V_SIG: rt::Global<FixedSizeSignature0ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_c_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static D_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn c_v() -> *mut Signature<ValueType> {
-        if TestSignatures_c_v_kSig_guard.begin() {
-            Self::MakeSig1Return(TestSignatures_c_v_kSig.p(), kWasmFuncRef.base.to_ValueType());
-            TestSignatures_c_v_kSig_guard.end();
+        if C_V_SIG_GUARD.begin() {
+            Self::make_sig1_return_2(C_V_SIG.p(), WASM_FUNC_REF.base.to_value_type());
+            C_V_SIG_GUARD.end();
         }
-        TestSignatures_c_v_kSig.p() as *mut Signature<ValueType>
+        C_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_a_a_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+pub static C_V_SIG: rt::Global<FixedSizeSignature0ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_a_a_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static C_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn a_a() -> *mut Signature<ValueType> {
-        if TestSignatures_a_a_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_a_a_kSig.p(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef,
+        if A_A_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(
+                A_A_SIG.p(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF,
             );
-            TestSignatures_a_a_kSig_guard.end();
+            A_A_SIG_GUARD.end();
         }
-        TestSignatures_a_a_kSig.p() as *mut Signature<ValueType>
+        A_A_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_c_c_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "tests")]
+pub static A_A_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_c_c_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static A_A_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn c_c() -> *mut Signature<ValueType> {
-        if TestSignatures_c_c_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentHeapType(
-                TestSignatures_c_c_kSig.p(),
-                kWasmFuncRef.base.to_ValueType(),
-                kWasmFuncRef,
+        if C_C_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentHeapType>(
+                C_C_SIG.p(),
+                WASM_FUNC_REF.base.to_value_type(),
+                WASM_FUNC_REF,
             );
-            TestSignatures_c_c_kSig_guard.end();
+            C_C_SIG_GUARD.end();
         }
-        TestSignatures_c_c_kSig.p() as *mut Signature<ValueType>
+        C_C_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_s_i_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static C_C_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
 
-pub static TestSignatures_s_i_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static C_C_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn s_i() -> *mut Signature<ValueType> {
-        if TestSignatures_s_i_kSig_guard.begin() {
-            Self::MakeSig1Return_IndependentValueType(TestSignatures_s_i_kSig.p(), kWasmS128.to_ValueType(), kWasmI32);
-            TestSignatures_s_i_kSig_guard.end();
+        if S_I_SIG_GUARD.begin() {
+            Self::make_sig1_return::<IndependentValueType>(S_I_SIG.p(), WASM_S128.to_value_type(), WASM_I32);
+            S_I_SIG_GUARD.end();
         }
-        TestSignatures_s_i_kSig.p() as *mut Signature<ValueType>
+        S_I_SIG.p() as *mut Signature<ValueType>
     }
+}
 
+#[cfg(feature = "unittests")]
+pub static S_I_SIG: rt::Global<FixedSizeSignature1ValueType1> = rt::Global::zeroed();
+
+pub static S_I_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+impl TestSignatures {
     /// Multi-return.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ii_v() -> *mut Signature<ValueType> {
-        if TestSignatures_ii_v_kSig_guard.begin() {
-            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_efae(
-                TestSignatures_ii_v_kSig.p(),
-                kWasmI32,
-                kWasmI32,
-            );
-            TestSignatures_ii_v_kSig_guard.end();
+        if II_V_SIG_GUARD.begin() {
+            FixedSizeSignature0::<ValueType>::returns_value_type(II_V_SIG.p(), WASM_I32, WASM_I32);
+            II_V_SIG_GUARD.end();
         }
-        TestSignatures_ii_v_kSig.p() as *mut Signature<ValueType>
+        II_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_ii_v_kSig: rt::Global<FixedSizeSignature_ValueType_2> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static II_V_SIG: rt::Global<FixedSizeSignature0ValueType2> = rt::Global::zeroed();
 
-pub static TestSignatures_ii_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static II_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn iii_v() -> *mut Signature<ValueType> {
-        if TestSignatures_iii_v_kSig_guard.begin() {
-            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_290c(
-                TestSignatures_iii_v_kSig.p(),
-                kWasmI32,
-                kWasmI32,
-                kWasmI32,
+        if III_V_SIG_GUARD.begin() {
+            FixedSizeSignature0::<ValueType>::returns_independent_value_type(
+                III_V_SIG.p(),
+                WASM_I32,
+                WASM_I32,
+                WASM_I32,
             );
-            TestSignatures_iii_v_kSig_guard.end();
+            III_V_SIG_GUARD.end();
         }
-        TestSignatures_iii_v_kSig.p() as *mut Signature<ValueType>
+        III_V_SIG.p() as *mut Signature<ValueType>
     }
 }
 
-pub static TestSignatures_iii_v_kSig: rt::Global<FixedSizeSignature_ValueType_3> = rt::Global::zeroed();
+#[cfg(feature = "unittests")]
+pub static III_V_SIG: rt::Global<FixedSizeSignature0ValueType3> = rt::Global::zeroed();
 
-pub static TestSignatures_iii_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static III_V_SIG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TestSignatures {
     #[inline]
     pub unsafe fn many(zone: *mut Zone, ret_: ValueType, param: ValueType, count: i32) -> *mut Signature<ValueType> {
-        let mut builder = SignatureBuilder_FunctionSig_ValueType::new(
+        let mut builder = SignatureBuilderFunctionSig::new(
             zone,
-            if kWasmVoid.base.op_eq(ret_) { 0i32 } else { 1i32 } as usize,
+            if WASM_VOID.base.eq(ret_) { 0i32 } else { 1i32 } as usize,
             count as usize,
         );
-        if !kWasmVoid.base.op_eq(ret_) {
-            SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut builder, ret_);
+        if !WASM_VOID.base.eq(ret_) {
+            SignatureBuilderFunctionSig::add_return(&raw mut builder, ret_);
         }
         for _ in 0..count {
-            SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, param);
+            SignatureBuilderFunctionSig::add_param(&raw mut builder, param);
         }
-        SignatureBuilder_FunctionSig_ValueType::Get(&raw const builder)
+        SignatureBuilderFunctionSig::get(&raw const builder)
+    }
+
+    #[cfg(feature = "tests")]
+    #[inline]
+    pub unsafe fn make_sig_no_return<ParamTypes0: Copy>(
+        ret: *mut FixedSizeSignature1ValueType0,
+        param_types: ParamTypes0,
+    ) where
+        FixedSizeSignature0<ValueType>: Params_2<ParamTypes0>,
+    {
+        <FixedSizeSignature0<ValueType> as Params_2<ParamTypes0>>::params(ret, param_types);
+    }
+
+    #[cfg(feature = "tests")]
+    #[inline]
+    pub unsafe fn make_sig1_return<ParamTypes0: Copy>(
+        ret: *mut FixedSizeSignature1ValueType1,
+        return_type: ValueType,
+        param_types: ParamTypes0,
+    ) where
+        FixedSizeSignature0ValueType1: Params<ParamTypes0>,
+    {
+        {
+            let mut t = rt::room!(FixedSizeSignature0ValueType1);
+            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
+            <FixedSizeSignature0ValueType1 as Params<ParamTypes0>>::params(ret, &raw mut t, param_types);
+        }
     }
 
     #[inline]
-    pub unsafe fn MakeSig1Return_d226(
-        ret: *mut FixedSizeSignature_ValueType_1_3,
+    pub unsafe fn make_sig1_return_independent_value_type(
+        ret: *mut FixedSizeSignature3ValueType,
         return_type: ValueType,
         param_types: IndependentValueType,
         param_types_3: IndependentValueType,
         param_types_4: IndependentValueType,
     ) {
         {
-            let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut t_1, return_type);
-            FixedSizeSignature_ValueType_1::Params_3008(ret, &raw mut t_1, param_types, param_types_3, param_types_4);
+            let mut t = rt::room!(FixedSizeSignature0ValueType1);
+            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
+            FixedSizeSignature0ValueType1::params_independent_value_type(
+                ret,
+                &raw mut t,
+                param_types,
+                param_types_3,
+                param_types_4,
+            );
         }
     }
 }

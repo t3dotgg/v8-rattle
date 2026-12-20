@@ -1,139 +1,142 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/AnyCalendarKind.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/AnyCalendarKind.hpp
 
+use crate::experimental::redline::fast::scope::New;
 use crate::imports::{
-    abort, temporal_rs_AnyCalendarKind_get_for_str, temporal_rs_AnyCalendarKind_parse_temporal_calendar_string,
+    abort, temporal_rs_any_calendar_kind_get_for_str, temporal_rs_any_calendar_kind_parse_temporal_calendar_string,
 };
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::DiplomatStringView;
 
-pub type capi_AnyCalendarKind = u32;
-pub const AnyCalendarKind_Iso: capi_AnyCalendarKind = 0;
-pub const AnyCalendarKind_Buddhist: capi_AnyCalendarKind = 1;
-pub const AnyCalendarKind_Chinese: capi_AnyCalendarKind = 2;
-pub const AnyCalendarKind_Coptic: capi_AnyCalendarKind = 3;
-pub const AnyCalendarKind_Dangi: capi_AnyCalendarKind = 4;
-pub const AnyCalendarKind_Ethiopian: capi_AnyCalendarKind = 5;
-pub const AnyCalendarKind_EthiopianAmeteAlem: capi_AnyCalendarKind = 6;
-pub const AnyCalendarKind_Gregorian: capi_AnyCalendarKind = 7;
-pub const AnyCalendarKind_Hebrew: capi_AnyCalendarKind = 8;
-pub const AnyCalendarKind_Indian: capi_AnyCalendarKind = 9;
-pub const AnyCalendarKind_HijriTabularTypeIIFriday: capi_AnyCalendarKind = 10;
-pub const AnyCalendarKind_HijriTabularTypeIIThursday: capi_AnyCalendarKind = 11;
-pub const AnyCalendarKind_HijriUmmAlQura: capi_AnyCalendarKind = 12;
-pub const AnyCalendarKind_Japanese: capi_AnyCalendarKind = 13;
-pub const AnyCalendarKind_JapaneseExtended: capi_AnyCalendarKind = 14;
-pub const AnyCalendarKind_Persian: capi_AnyCalendarKind = 15;
-pub const AnyCalendarKind_Roc: capi_AnyCalendarKind = 16;
+pub type CapiAnyCalendarKind = u32;
+pub const ANY_CALENDAR_KIND_ISO: CapiAnyCalendarKind = 0;
+pub const ANY_CALENDAR_KIND_BUDDHIST: CapiAnyCalendarKind = 1;
+pub const ANY_CALENDAR_KIND_CHINESE: CapiAnyCalendarKind = 2;
+pub const ANY_CALENDAR_KIND_COPTIC: CapiAnyCalendarKind = 3;
+pub const ANY_CALENDAR_KIND_DANGI: CapiAnyCalendarKind = 4;
+pub const ANY_CALENDAR_KIND_ETHIOPIAN: CapiAnyCalendarKind = 5;
+pub const ANY_CALENDAR_KIND_ETHIOPIAN_AMETE_ALEM: CapiAnyCalendarKind = 6;
+pub const ANY_CALENDAR_KIND_GREGORIAN: CapiAnyCalendarKind = 7;
+pub const ANY_CALENDAR_KIND_HEBREW: CapiAnyCalendarKind = 8;
+pub const ANY_CALENDAR_KIND_INDIAN: CapiAnyCalendarKind = 9;
+pub const ANY_CALENDAR_KIND_HIJRI_TABULAR_TYPE_II_FRIDAY: CapiAnyCalendarKind = 10;
+pub const ANY_CALENDAR_KIND_HIJRI_TABULAR_TYPE_II_THURSDAY: CapiAnyCalendarKind = 11;
+pub const ANY_CALENDAR_KIND_HIJRI_UMM_AL_QURA: CapiAnyCalendarKind = 12;
+pub const ANY_CALENDAR_KIND_JAPANESE: CapiAnyCalendarKind = 13;
+pub const ANY_CALENDAR_KIND_JAPANESE_EXTENDED: CapiAnyCalendarKind = 14;
+pub const ANY_CALENDAR_KIND_PERSIAN: CapiAnyCalendarKind = 15;
+pub const ANY_CALENDAR_KIND_ROC: CapiAnyCalendarKind = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_AnyCalendarKind {
-    pub value: AnyCalendarKind_Value,
+pub struct AnyCalendarKind {
+    pub value: AnyCalendarKindValue,
 }
 
-pub type AnyCalendarKind_Value = u32;
-impl temporal_rs_AnyCalendarKind {
-    pub const Iso: AnyCalendarKind_Value = 0;
-    pub const Buddhist: AnyCalendarKind_Value = 1;
-    pub const Chinese: AnyCalendarKind_Value = 2;
-    pub const Coptic: AnyCalendarKind_Value = 3;
-    pub const Dangi: AnyCalendarKind_Value = 4;
-    pub const Ethiopian: AnyCalendarKind_Value = 5;
-    pub const EthiopianAmeteAlem: AnyCalendarKind_Value = 6;
-    pub const Gregorian: AnyCalendarKind_Value = 7;
-    pub const Hebrew: AnyCalendarKind_Value = 8;
-    pub const Indian: AnyCalendarKind_Value = 9;
-    pub const HijriTabularTypeIIFriday: AnyCalendarKind_Value = 10;
-    pub const HijriTabularTypeIIThursday: AnyCalendarKind_Value = 11;
-    pub const HijriUmmAlQura: AnyCalendarKind_Value = 12;
-    pub const Japanese: AnyCalendarKind_Value = 13;
-    pub const JapaneseExtended: AnyCalendarKind_Value = 14;
-    pub const Persian: AnyCalendarKind_Value = 15;
-    pub const Roc: AnyCalendarKind_Value = 16;
+pub type AnyCalendarKindValue = u32;
+impl AnyCalendarKind {
+    pub const ISO: AnyCalendarKindValue = 0;
+    pub const BUDDHIST: AnyCalendarKindValue = 1;
+    pub const CHINESE: AnyCalendarKindValue = 2;
+    pub const COPTIC: AnyCalendarKindValue = 3;
+    pub const DANGI: AnyCalendarKindValue = 4;
+    pub const ETHIOPIAN: AnyCalendarKindValue = 5;
+    pub const ETHIOPIAN_AMETE_ALEM: AnyCalendarKindValue = 6;
+    pub const GREGORIAN: AnyCalendarKindValue = 7;
+    pub const HEBREW: AnyCalendarKindValue = 8;
+    pub const INDIAN: AnyCalendarKindValue = 9;
+    pub const HIJRI_TABULAR_TYPE_II_FRIDAY: AnyCalendarKindValue = 10;
+    pub const HIJRI_TABULAR_TYPE_II_THURSDAY: AnyCalendarKindValue = 11;
+    pub const HIJRI_UMM_AL_QURA: AnyCalendarKindValue = 12;
+    pub const JAPANESE: AnyCalendarKindValue = 13;
+    pub const JAPANESE_EXTENDED: AnyCalendarKindValue = 14;
+    pub const PERSIAN: AnyCalendarKindValue = 15;
+    pub const ROC: AnyCalendarKindValue = 16;
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: Self::Iso } }
+    pub unsafe fn new() -> Self { Self { value: Self::ISO } }
 
     /// Implicit conversions between enum and ::Value
     #[inline]
-    pub unsafe fn new_Value(v: AnyCalendarKind_Value) -> Self { Self { value: v } }
+    pub unsafe fn from_any_calendar_kind_value(v: AnyCalendarKindValue) -> Self { Self { value: v } }
 
     #[inline]
-    pub unsafe fn to_Value(self) -> AnyCalendarKind_Value { self.value }
+    pub unsafe fn to_any_calendar_kind_value(self) -> AnyCalendarKindValue { self.value }
+}
+
+impl New for AnyCalendarKind {
+    #[inline(always)]
+    unsafe fn new() -> Self { AnyCalendarKind::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_AnyCalendarKind_get_for_str_result {
-    pub ok: capi_AnyCalendarKind,
+pub struct TemporalRsAnyCalendarKindGetForStrResult {
+    pub ok: CapiAnyCalendarKind,
     pub is_ok: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_AnyCalendarKind_parse_temporal_calendar_string_result {
-    pub ok: capi_AnyCalendarKind,
+pub struct TemporalRsAnyCalendarKindParseTemporalCalendarStringResult {
+    pub ok: CapiAnyCalendarKind,
     pub is_ok: bool,
 }
 
-impl temporal_rs_AnyCalendarKind {
+impl AnyCalendarKind {
     #[inline]
-    pub unsafe fn AsFFI(self) -> capi_AnyCalendarKind { self.value }
+    pub unsafe fn as_ffi(self) -> CapiAnyCalendarKind { self.value }
 
     #[inline]
-    pub unsafe fn FromFFI(c_enum: capi_AnyCalendarKind) -> Self {
+    pub unsafe fn from_ffi(c_enum: CapiAnyCalendarKind) -> Self {
         match c_enum {
-            AnyCalendarKind_Iso
-            | AnyCalendarKind_Buddhist
-            | AnyCalendarKind_Chinese
-            | AnyCalendarKind_Coptic
-            | AnyCalendarKind_Dangi
-            | AnyCalendarKind_Ethiopian
-            | AnyCalendarKind_EthiopianAmeteAlem
-            | AnyCalendarKind_Gregorian
-            | AnyCalendarKind_Hebrew
-            | AnyCalendarKind_Indian
-            | AnyCalendarKind_HijriTabularTypeIIFriday
-            | AnyCalendarKind_HijriTabularTypeIIThursday
-            | AnyCalendarKind_HijriUmmAlQura
-            | AnyCalendarKind_Japanese
-            | AnyCalendarKind_JapaneseExtended
-            | AnyCalendarKind_Persian
-            | AnyCalendarKind_Roc => Self::new_Value(c_enum),
+            ANY_CALENDAR_KIND_ISO
+            | ANY_CALENDAR_KIND_BUDDHIST
+            | ANY_CALENDAR_KIND_CHINESE
+            | ANY_CALENDAR_KIND_COPTIC
+            | ANY_CALENDAR_KIND_DANGI
+            | ANY_CALENDAR_KIND_ETHIOPIAN
+            | ANY_CALENDAR_KIND_ETHIOPIAN_AMETE_ALEM
+            | ANY_CALENDAR_KIND_GREGORIAN
+            | ANY_CALENDAR_KIND_HEBREW
+            | ANY_CALENDAR_KIND_INDIAN
+            | ANY_CALENDAR_KIND_HIJRI_TABULAR_TYPE_II_FRIDAY
+            | ANY_CALENDAR_KIND_HIJRI_TABULAR_TYPE_II_THURSDAY
+            | ANY_CALENDAR_KIND_HIJRI_UMM_AL_QURA
+            | ANY_CALENDAR_KIND_JAPANESE
+            | ANY_CALENDAR_KIND_JAPANESE_EXTENDED
+            | ANY_CALENDAR_KIND_PERSIAN
+            | ANY_CALENDAR_KIND_ROC => Self::from_any_calendar_kind_value(c_enum),
             _ => abort(),
         }
     }
 
     #[inline]
-    pub unsafe fn get_for_str(s: basic_string_view<i8, char_traits_i8>) -> __Cr_optional_15d95<Self> {
-        let result: temporal_rs_AnyCalendarKind_get_for_str_result =
-            rt::same_bytes(temporal_rs_AnyCalendarKind_get_for_str(DiplomatStringView {
+    pub unsafe fn get_for_str(s: basic_string_view<i8, CharTraitsI8>) -> optional<Self> {
+        let result: TemporalRsAnyCalendarKindGetForStrResult =
+            rt::same_bytes(temporal_rs_any_calendar_kind_get_for_str(DiplomatStringView {
                 data: s.data(),
                 len: s.size(),
             }));
         if result.is_ok {
-            __Cr_optional_15d95::<Self>::__Cr_new_T_389_124fd(Self::FromFFI(result.ok))
+            optional::<Self>::from_v(Self::from_ffi(result.ok))
         } else {
-            __Cr_optional_15d95::<Self>::__Cr_new_nullopt_t_7c9c5(nullopt)
+            optional::<Self>::from_nullopt_t(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn parse_temporal_calendar_string(
-        s: basic_string_view<i8, char_traits_i8>,
-    ) -> __Cr_optional_15d95<Self> {
-        let result: temporal_rs_AnyCalendarKind_parse_temporal_calendar_string_result =
-            rt::same_bytes(temporal_rs_AnyCalendarKind_parse_temporal_calendar_string(DiplomatStringView {
+    pub unsafe fn parse_temporal_calendar_string(s: basic_string_view<i8, CharTraitsI8>) -> optional<Self> {
+        let result: TemporalRsAnyCalendarKindParseTemporalCalendarStringResult =
+            rt::same_bytes(temporal_rs_any_calendar_kind_parse_temporal_calendar_string(DiplomatStringView {
                 data: s.data(),
                 len: s.size(),
             }));
         if result.is_ok {
-            __Cr_optional_15d95::<Self>::__Cr_new_T_389_124fd(Self::FromFFI(result.ok))
+            optional::<Self>::from_v(Self::from_ffi(result.ok))
         } else {
-            __Cr_optional_15d95::<Self>::__Cr_new_nullopt_t_7c9c5(nullopt)
+            optional::<Self>::from_nullopt_t(NULLOPT)
         }
     }
 }

@@ -4,89 +4,104 @@
 //
 // From src/base/address-region.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::ostream::{basic_ostream, print_str};
 
 /// Helper class representing an address region of certain size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressRegion {
-    pub address_: usize,
-    pub size_: usize,
+    pub address: usize,
+    pub size: usize,
 }
 
 /// Function object that compares the start address of two regions. Usable as
 /// compare function on std data structures and algorithms.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AddressRegion_StartAddressLess {
+pub struct StartAddressLess {
     pub _empty: u8,
 }
 
-impl AddressRegion_StartAddressLess {
+impl StartAddressLess {
     #[inline]
     pub unsafe fn call(self, a: AddressRegion, b: AddressRegion) -> bool { a.begin() < b.begin() }
 }
 
 impl AddressRegion {
     #[inline]
-    pub unsafe fn new() -> Self { Self { address_: 0, size_: 0 } }
+    pub unsafe fn new() -> Self { Self { address: 0, size: 0 } }
 
     #[inline]
-    pub unsafe fn new_usize(address: usize, size: usize) -> Self { Self { address_: address, size_: size } }
+    pub unsafe fn with_address(address: usize, size: usize) -> Self { Self { address, size } }
 
     #[inline]
-    pub unsafe fn begin(self) -> usize { self.address_ }
+    pub unsafe fn begin(self) -> usize { self.address }
 
     #[inline]
-    pub unsafe fn end(self) -> usize { self.address_.wrapping_add(self.size_) }
+    pub unsafe fn end(self) -> usize { self.address.wrapping_add(self.size) }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { self.size_ }
+    pub unsafe fn size(self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn set_size(this: *mut Self, size: usize) { (*this).size_ = size; }
+    pub unsafe fn set_size(this: *mut Self, size: usize) { (*this).size = size; }
 
     #[inline]
-    pub unsafe fn is_empty(self) -> bool { self.size_ == 0 }
+    pub unsafe fn is_empty(self) -> bool { self.size == 0 }
 
     #[inline]
     pub unsafe fn contains(self, address: usize) -> bool { address.wrapping_sub(self.begin()) < self.size() }
 
     #[inline]
-    pub unsafe fn contains_usize(self, address: usize, size: usize) -> bool {
+    pub unsafe fn contains_with_size(self, address: usize, size: usize) -> bool {
         let offset = address.wrapping_sub(self.begin());
-        offset < self.size_ && offset.wrapping_add(size) <= self.size_
+        offset < self.size && offset.wrapping_add(size) <= self.size
     }
 
     #[inline]
-    pub unsafe fn contains_AddressRegion(self, region: Self) -> bool {
-        self.contains_usize(region.address_, region.size_)
+    pub unsafe fn contains_address_region(self, region: Self) -> bool {
+        self.contains_with_size(region.address, region.size)
     }
 
     #[inline]
-    pub unsafe fn GetOverlap(self, region: Self) -> Self {
+    pub unsafe fn get_overlap(self, region: Self) -> Self {
         let overlap_start = self.begin().max(region.begin());
         let overlap_end = overlap_start.max(self.end().min(region.end()));
-        Self::new_usize(overlap_start, overlap_end.wrapping_sub(overlap_start))
+        Self::with_address(overlap_start, overlap_end.wrapping_sub(overlap_start))
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.address_ == other.address_ && self.size_ == other.size_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address && self.size == other.size }
+}
+
+pub trait New<T, U>: Sized {
+    unsafe fn new(object: T, isolate: U) -> Self;
+}
+
+impl New<usize, usize> for AddressRegion {
+    #[inline(always)]
+    unsafe fn new(address: usize, size: usize) -> Self { AddressRegion::with_address(address, size) }
+}
+
+pub trait PrintOpcode<T>: Sized {
+    unsafe fn print_opcode(os: *mut basic_ostream, opcode: T) -> *mut basic_ostream;
 }
 
 #[inline]
-pub unsafe fn op_shl(out: *mut ostream, region: AddressRegion) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(
-        ostream::op_shl_usize(
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_void_ptr(
-                    op_shl_char_traits_i8_i8_ptr(out, c"[".as_ptr()),
-                    region.begin() as *mut rt::c_void,
-                ),
+pub unsafe fn print_address_region(out: *mut basic_ostream, region: AddressRegion) -> *mut basic_ostream {
+    print_str(
+        basic_ostream::shl_usize(
+            print_str(
+                basic_ostream::shl_void(print_str(out, c"[".as_ptr()), region.begin() as *mut rt::c_void),
                 c"+".as_ptr(),
             ),
             region.size(),
         ),
         c"]".as_ptr(),
     )
+}
+
+impl PrintOpcode<AddressRegion> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(out: Self, region: AddressRegion) -> Self { print_address_region(out, region) }
 }
